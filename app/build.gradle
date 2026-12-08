@@ -2,11 +2,23 @@ plugins { id "com.android.application" }
 android {
     namespace "com.rashadooz.board"
     compileSdk 35
+    signingConfigs {
+        debug {
+            def ks = System.getenv("KEYSTORE_FILE")
+            if (ks) {
+                storeFile file(ks)
+                storeType "pkcs12"
+                storePassword System.getenv("KEY_PASS")
+                keyAlias "board"
+                keyPassword System.getenv("KEY_PASS")
+            }
+        }
+    }
     defaultConfig {
         applicationId "com.rashadooz.board"
         minSdk 24
         targetSdk 34
-        versionCode 2
-        versionName "0.2"
+        versionCode 3
+        versionName "0.3"
     }
 }

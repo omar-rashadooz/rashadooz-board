@@ -6,7 +6,7 @@ import android.view.*;
 import java.util.ArrayList;
 
 class KeyboardView extends View {
-    private static final int CHAR = 0, CODE = 1, SHIFT = 2, CTRL = 3, ALT = 4, ENTER = 5, TOOL = 6;
+    private static final int CHAR = 0, CODE = 1, SHIFT = 2, CTRL = 3, ALT = 4, ENTER = 5, TOOL = 6, SUGGEST = 7;
     private static final int MAX = 10;
 
     private static class Key {
@@ -42,6 +42,19 @@ class KeyboardView extends View {
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTypeface(Typeface.MONOSPACE);
 
+        build();
+    }
+
+    private void build() {
+        cancelAll();
+        keys.clear();
+        rows = 0;
+        SharedPreferences p = Clips.prefs(getContext());
+        boolean arabic = p.getBoolean("arabic", false);
+        if (p.getBoolean("suggest", true)) {
+            for (int i = 0; i < 3; i++) special("", SUGGEST, i, 1);
+            rows++;
+        }
         special("⚙", TOOL, 0, 1);
         special("Clip", TOOL, 1, 1);
         special("Size", TOOL, 2, 1);
@@ -60,19 +73,32 @@ class KeyboardView extends View {
         special("↑", CODE, KeyEvent.KEYCODE_DPAD_UP, 1);
         special("→", CODE, KeyEvent.KEYCODE_DPAD_RIGHT, 1);
         rows++;
-        chars("{ } ( ) [ ] < > ; = \" '", null);
-        chars("1 2 3 4 5 6 7 8 9 0", null);
-        chars("q w e r t y u i o p", "! @ # $ % ^ & * ( )");
-        chars("a s d f g h j k l", "~ ` | \\ / - _ + =");
-        special("⇧", SHIFT, 0, 1.5f);
-        add("z x c v b n m", "{ } [ ] : \" '");
+        if (p.getBoolean("symbols", true)) chars("{ } ( ) [ ] < > ; = \" '", null);
+        if (p.getBoolean("numbers", true)) chars("1 2 3 4 5 6 7 8 9 0", null);
+        if (arabic) {
+            chars("ض ص ث ق ف غ ع ه خ ح ج د", "ً ٌ َ ُ ِ ّ ْ ٍ { } [ ]");
+            chars("ش س ي ب ل ا ت ن م ك ط ذ", "\\ | إ # لا أ ـ ، / : \" ؛");
+            add("ئ ء ؤ ر ى ة و ز ظ", "~ آ & * ( ) - + =");
+        } else {
+            chars("q w e r t y u i o p", "! @ # $ % ^ & * ( )");
+            chars("a s d f g h j k l", "~ ` | \\ / - _ + =");
+            special("⇧", SHIFT, 0, 1.5f);
+            add("z x c v b n m", "{ } [ ] : \" '");
+        }
         special("⌫", CODE, KeyEvent.KEYCODE_DEL, 1.5f);
         rows++;
-        add(",", "<");
-        special("space", CHAR, 0, 5);
-        add(". ?", "> /");
+        special(arabic ? "EN" : "عربي", TOOL, 3, 1.3f);
+        add(arabic ? "،" : ",", "<");
+        special("space", CHAR, 0, 4);
+        add(arabic ? ". ؟" : ". ?", "> /");
         special("⏎", ENTER, 0, 1.5f);
         rows++;
+    }
+
+    void suggest(java.util.List<String> words) {
+        for (Key k : keys)
+            if (k.type == SUGGEST) k.label = k.upper = k.code < words.size() ? words.get(k.code) : "";
+        invalidate();
     }
 
     private Key special(String label, int type, int code, float weight) {
@@ -110,6 +136,7 @@ class KeyboardView extends View {
         scale = p.getInt("height", 100) / 100f;
         textScale = p.getInt("text", 100) / 100f;
         vibrate = p.getBoolean("vibrate", false);
+        build();
         requestLayout();
         invalidate();
     }
@@ -122,7 +149,8 @@ class KeyboardView extends View {
     }
 
     @Override
-    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        int w = right - left, h = bottom - top;
         float rowHeight = (float) h / rows;
         for (int r = 0; r < rows; r++) {
             float total = 0, x = 0;
@@ -217,6 +245,7 @@ class KeyboardView extends View {
         else if (k.type == CTRL) ctrl = !ctrl;
         else if (k.type == ALT) alt = !alt;
         else if (k.type == TOOL) tool(k.code);
+        else if (k.type == SUGGEST) service.pick(k.label);
         else if (k.type == ENTER) service.enter();
         else if (k.type == CHAR) {
             if (useAlt && k.alt != null) service.type(k.alt);
@@ -227,6 +256,13 @@ class KeyboardView extends View {
     private void tool(int which) {
         if (which == 0) service.openSettings();
         else if (which == 1) service.showClips();
+        else if (which == 3) {
+            SharedPreferences p = Clips.prefs(getContext());
+            p.edit().putBoolean("arabic", !p.getBoolean("arabic", false)).apply();
+            build();
+            requestLayout();
+            service.refresh();
+        }
         else { // cycle 80% to 140%
             SharedPreferences p = Clips.prefs(getContext());
             int next = p.getInt("height", 100) + 20;

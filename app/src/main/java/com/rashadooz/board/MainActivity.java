@@ -41,6 +41,14 @@ public class MainActivity extends Activity {
         slider(box, p, "text", "Text size");
         toggle(box, p, "vibrate", "Vibrate on key press", false);
         toggle(box, p, "history", "Save clipboard history (72 hours)", true);
+        toggle(box, p, "suggest", "Word suggestions", true);
+        toggle(box, p, "pairs", "Auto close ( [ {", false);
+        toggle(box, p, "symbols", "Show symbol row", true);
+        toggle(box, p, "numbers", "Show number row", true);
+        Button forget = new Button(this);
+        forget.setText("Forget learned words");
+        forget.setOnClickListener(v -> Words.clear(this));
+        box.addView(forget);
         Button clear = new Button(this);
         clear.setText("Clear unpinned clips");
         clear.setOnClickListener(v -> Clips.clearUnpinned(this));
