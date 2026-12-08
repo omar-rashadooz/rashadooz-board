@@ -26,7 +26,7 @@ class KeyboardView extends View {
     // background, key, active, text, hint
     private static final int[][] THEMES = {
         {0xFF111B29, 0xFF22344F, 0xFFC98B3C, 0xFFF3EBDD, 0xFFE8B06A},
-        {0xFF0D1117, 0xFF21262D, 0xFF238636, colors[3], colors[4]},
+        {0xFF0D1117, 0xFF21262D, 0xFF238636, 0xFFE6EDF3, 0xFF8B949E},
         {0xFFD9DDE3, 0xFFFFFFFF, 0xFFFFC773, 0xFF111111, 0xFF666666},
         {0xFF000000, 0xFF06180A, 0xFF0F6B25, 0xFF4CFF72, 0xFF2A9D45}};
     private int[] colors = THEMES[0];
@@ -148,12 +148,12 @@ class KeyboardView extends View {
             paint.setColor(active ? colors[2] : colors[1]);
             c.drawRoundRect(k.box.left + gap, k.box.top + gap, k.box.right - gap,
                     k.box.bottom - gap, 6 * dp, 6 * dp, paint);
-            paint.setColor(0xFFE6EDF3);
+            paint.setColor(colors[3]);
             paint.setTextSize(17 * dp * textScale);
             c.drawText(shift > 0 ? k.upper : k.label, k.box.centerX(),
                     k.box.centerY() + 6 * dp, paint);
             if (k.alt != null) {
-                paint.setColor(0xFF8B949E);
+                paint.setColor(colors[4]);
                 paint.setTextSize(11 * dp * textScale);
                 c.drawText(k.alt, k.box.right - 9 * dp, k.box.top + 14 * dp, paint);
             }
