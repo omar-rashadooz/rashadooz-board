@@ -1,0 +1,232 @@
+package com.rashadooz.board;
+
+import android.graphics.*;
+import android.view.*;
+import java.util.ArrayList;
+
+class KeyboardView extends View {
+    private static final int CHAR = 0, CODE = 1, SHIFT = 2, CTRL = 3, ALT = 4, ENTER = 5;
+    private static final int MAX = 10;
+
+    private static class Key {
+        String label, upper, alt;
+        int type, code, row;
+        float weight = 1;
+        final RectF box = new RectF();
+    }
+
+    private final KeyboardService service;
+    private final ArrayList<Key> keys = new ArrayList<>();
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float dp;
+    private int rows, shift; // shift: 0 off, 1 once, 2 caps lock
+    private boolean ctrl, alt;
+
+    private final Key[] held = new Key[MAX];
+    private final float[] startY = new float[MAX];
+    private final Runnable[] timers = new Runnable[MAX];
+
+    KeyboardView(KeyboardService s) {
+        super(s);
+        service = s;
+        dp = getResources().getDisplayMetrics().density;
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTypeface(Typeface.MONOSPACE);
+
+        special("Esc", CODE, KeyEvent.KEYCODE_ESCAPE, 1);
+        special("Tab", CODE, KeyEvent.KEYCODE_TAB, 1);
+        special("Ctrl", CTRL, 0, 1);
+        special("Alt", ALT, 0, 1);
+        special("←", CODE, KeyEvent.KEYCODE_DPAD_LEFT, 1);
+        special("↓", CODE, KeyEvent.KEYCODE_DPAD_DOWN, 1);
+        special("↑", CODE, KeyEvent.KEYCODE_DPAD_UP, 1);
+        special("→", CODE, KeyEvent.KEYCODE_DPAD_RIGHT, 1);
+        rows++;
+        chars("{ } ( ) [ ] < > ; = \" '", null);
+        chars("1 2 3 4 5 6 7 8 9 0", null);
+        chars("q w e r t y u i o p", "! @ # $ % ^ & * ( )");
+        chars("a s d f g h j k l", "~ ` | \\ / - _ + =");
+        special("⇧", SHIFT, 0, 1.5f);
+        add("z x c v b n m", "{ } [ ] : \" '");
+        special("⌫", CODE, KeyEvent.KEYCODE_DEL, 1.5f);
+        rows++;
+        add(",", "<");
+        special("space", CHAR, 0, 5);
+        add(". ?", "> /");
+        special("⏎", ENTER, 0, 1.5f);
+        rows++;
+    }
+
+    private Key special(String label, int type, int code, float weight) {
+        Key k = new Key();
+        k.label = k.upper = label;
+        k.type = type;
+        k.code = code;
+        k.weight = weight;
+        k.row = rows;
+        keys.add(k);
+        return k;
+    }
+
+    private void add(String main, String alts) {
+        String[] m = main.split(" ");
+        String[] a = alts == null ? null : alts.split(" ");
+        for (int i = 0; i < m.length; i++) {
+            Key k = special(m[i], CHAR, 0, 1);
+            k.upper = m[i].toUpperCase(java.util.Locale.ROOT);
+            if (a != null) k.alt = a[i];
+        }
+    }
+
+    private void chars(String main, String alts) {
+        add(main, alts);
+        rows++;
+    }
+
+    void reset() {
+        shift = 0;
+        ctrl = alt = false;
+        cancelAll();
+        invalidate();
+    }
+
+    @Override
+    protected void onMeasure(int w, int h) {
+        int screen = getResources().getDisplayMetrics().heightPixels;
+        int height = (int) Math.min(rows * 46 * dp, screen * 0.55f);
+        setMeasuredDimension(MeasureSpec.getSize(w), height);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        float rowHeight = (float) h / rows;
+        for (int r = 0; r < rows; r++) {
+            float total = 0, x = 0;
+            for (Key k : keys) if (k.row == r) total += k.weight;
+            for (Key k : keys) {
+                if (k.row != r) continue;
+                float width = w * k.weight / total;
+                k.box.set(x, r * rowHeight, x + width, (r + 1) * rowHeight);
+                x += width;
+            }
+        }
+    }
+
+    @Override
+    protected void onDraw(Canvas c) {
+        c.drawColor(0xFF0D1117);
+        float gap = 2 * dp;
+        for (int i = 0; i < keys.size(); i++) {
+            Key k = keys.get(i);
+            boolean active = (k.type == SHIFT && shift > 0) || (k.type == CTRL && ctrl)
+                    || (k.type == ALT && alt);
+            for (Key h : held) if (h == k) active = true;
+            paint.setColor(active ? 0xFF238636 : 0xFF21262D);
+            c.drawRoundRect(k.box.left + gap, k.box.top + gap, k.box.right - gap,
+                    k.box.bottom - gap, 6 * dp, 6 * dp, paint);
+            paint.setColor(0xFFE6EDF3);
+            paint.setTextSize(17 * dp);
+            c.drawText(shift > 0 ? k.upper : k.label, k.box.centerX(),
+                    k.box.centerY() + 6 * dp, paint);
+            if (k.alt != null) {
+                paint.setColor(0xFF8B949E);
+                paint.setTextSize(11 * dp);
+                c.drawText(k.alt, k.box.right - 9 * dp, k.box.top + 14 * dp, paint);
+            }
+        }
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        int action = e.getActionMasked();
+        int index = e.getActionIndex();
+        int id = e.getPointerId(index);
+        if (action == MotionEvent.ACTION_CANCEL) {
+            cancelAll();
+        } else if (id < MAX) {
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+                // Fast typing: finish earlier fingers first so letters keep their order
+                for (int i = 0; i < MAX; i++) release(i, false);
+                press(id, e.getX(index), e.getY(index));
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
+                Key k = held[id];
+                if (k != null) release(id, e.getY(index) - startY[id] > k.box.height() * 0.5f);
+            }
+        }
+        invalidate();
+        return true;
+    }
+
+    private void press(int id, float x, float y) {
+        for (Key k : keys) {
+            if (!k.box.contains(x, y)) continue;
+            held[id] = k;
+            startY[id] = y;
+            if (k.type == CODE) { // arrows and delete act at once and repeat
+                sendCode(k.code);
+                timers[id] = new Runnable() {
+                    public void run() {
+                        sendCode(k.code);
+                        postDelayed(this, 50);
+                    }
+                };
+                postDelayed(timers[id], 400);
+            } else if (k.alt != null) { // long press types the small symbol
+                timers[id] = () -> {
+                    release(id, true);
+                    invalidate();
+                };
+                postDelayed(timers[id], 300);
+            }
+            return;
+        }
+    }
+
+    private void release(int id, boolean useAlt) {
+        Key k = held[id];
+        if (k == null) return;
+        held[id] = null;
+        if (timers[id] != null) removeCallbacks(timers[id]);
+        timers[id] = null;
+        if (k.type == SHIFT) shift = (shift + 1) % 3;
+        else if (k.type == CTRL) ctrl = !ctrl;
+        else if (k.type == ALT) alt = !alt;
+        else if (k.type == ENTER) service.enter();
+        else if (k.type == CHAR) {
+            if (useAlt && k.alt != null) service.type(k.alt);
+            else typeKey(k);
+        }
+    }
+
+    private void typeKey(Key k) {
+        String text = k.label.equals("space") ? " " : (shift > 0 ? k.upper : k.label);
+        char c = k.label.charAt(0);
+        boolean letter = k.label.length() == 1 && c >= 'a' && c <= 'z';
+        if ((ctrl || alt) && letter) sendCode(KeyEvent.KEYCODE_A + (c - 'a'));
+        else service.type(text);
+        if (shift == 1) shift = 0;
+    }
+
+    private void sendCode(int code) {
+        int meta = 0;
+        if (ctrl) meta |= KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+        if (alt) meta |= KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON;
+        if (shift > 0) meta |= KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
+        service.key(code, meta);
+        ctrl = alt = false;
+    }
+
+    private void cancelAll() {
+        for (int i = 0; i < MAX; i++) {
+            if (timers[i] != null) removeCallbacks(timers[i]);
+            timers[i] = null;
+            held[i] = null;
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        cancelAll();
+        super.onDetachedFromWindow();
+    }
+}
