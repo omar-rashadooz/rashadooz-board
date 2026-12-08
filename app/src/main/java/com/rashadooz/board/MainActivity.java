@@ -2,6 +2,7 @@ package com.rashadooz.board;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.inputmethod.InputMethodManager;
@@ -25,6 +26,62 @@ public class MainActivity extends Activity {
         box.addView(enable);
         box.addView(choose);
         box.addView(test);
-        setContentView(box);
+
+        SharedPreferences p = Clips.prefs(this);
+        String[] names = {"Navy", "Dark", "Light", "Matrix"};
+        Button theme = new Button(this);
+        theme.setText("Theme: " + names[p.getInt("theme", 0)]);
+        theme.setOnClickListener(v -> {
+            int next = (p.getInt("theme", 0) + 1) % names.length;
+            p.edit().putInt("theme", next).apply();
+            theme.setText("Theme: " + names[next]);
+        });
+        box.addView(theme);
+        slider(box, p, "height", "Keyboard height");
+        slider(box, p, "text", "Text size");
+        toggle(box, p, "vibrate", "Vibrate on key press", false);
+        toggle(box, p, "history", "Save clipboard history (72 hours)", true);
+        Button clear = new Button(this);
+        clear.setText("Clear unpinned clips");
+        clear.setOnClickListener(v -> Clips.clearUnpinned(this));
+        box.addView(clear);
+
+        box.setBackgroundColor(0xB0000000);
+        ImageView image = new ImageView(this);
+        image.setImageResource(R.drawable.background);
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        FrameLayout root = new FrameLayout(this);
+        root.addView(image);
+        root.addView(scroll);
+        setContentView(root);
+    }
+
+    // 80% to 140%
+    private void slider(LinearLayout box, SharedPreferences p, String key, String name) {
+        TextView label = new TextView(this);
+        label.setText(name + ": " + p.getInt(key, 100) + "%");
+        SeekBar bar = new SeekBar(this);
+        bar.setMax(60);
+        bar.setProgress(p.getInt(key, 100) - 80);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int value, boolean user) {
+                p.edit().putInt(key, value + 80).apply();
+                label.setText(name + ": " + (value + 80) + "%");
+            }
+            public void onStartTrackingTouch(SeekBar s) { }
+            public void onStopTrackingTouch(SeekBar s) { }
+        });
+        box.addView(label);
+        box.addView(bar);
+    }
+
+    private void toggle(LinearLayout box, SharedPreferences p, String key, String name, boolean def) {
+        Switch s = new Switch(this);
+        s.setText(name);
+        s.setChecked(p.getBoolean(key, def));
+        s.setOnCheckedChangeListener((v, on) -> p.edit().putBoolean(key, on).apply());
+        box.addView(s);
     }
 }

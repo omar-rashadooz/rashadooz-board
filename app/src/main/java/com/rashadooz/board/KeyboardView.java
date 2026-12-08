@@ -1,11 +1,12 @@
 package com.rashadooz.board;
 
+import android.content.SharedPreferences;
 import android.graphics.*;
 import android.view.*;
 import java.util.ArrayList;
 
 class KeyboardView extends View {
-    private static final int CHAR = 0, CODE = 1, SHIFT = 2, CTRL = 3, ALT = 4, ENTER = 5;
+    private static final int CHAR = 0, CODE = 1, SHIFT = 2, CTRL = 3, ALT = 4, ENTER = 5, TOOL = 6;
     private static final int MAX = 10;
 
     private static class Key {
@@ -20,7 +21,15 @@ class KeyboardView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
     private int rows, shift; // shift: 0 off, 1 once, 2 caps lock
-    private boolean ctrl, alt;
+    private boolean ctrl, alt, vibrate;
+    private float scale = 1, textScale = 1;
+    // background, key, active, text, hint
+    private static final int[][] THEMES = {
+        {0xFF111B29, 0xFF22344F, 0xFFC98B3C, 0xFFF3EBDD, 0xFFE8B06A},
+        {0xFF0D1117, 0xFF21262D, 0xFF238636, colors[3], colors[4]},
+        {0xFFD9DDE3, 0xFFFFFFFF, 0xFFFFC773, 0xFF111111, 0xFF666666},
+        {0xFF000000, 0xFF06180A, 0xFF0F6B25, 0xFF4CFF72, 0xFF2A9D45}};
+    private int[] colors = THEMES[0];
 
     private final Key[] held = new Key[MAX];
     private final float[] startY = new float[MAX];
@@ -33,6 +42,15 @@ class KeyboardView extends View {
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTypeface(Typeface.MONOSPACE);
 
+        special("⚙", TOOL, 0, 1);
+        special("Clip", TOOL, 1, 1);
+        special("Size", TOOL, 2, 1);
+        special("Home", CODE, KeyEvent.KEYCODE_MOVE_HOME, 1);
+        special("End", CODE, KeyEvent.KEYCODE_MOVE_END, 1);
+        special("PgUp", CODE, KeyEvent.KEYCODE_PAGE_UP, 1);
+        special("PgDn", CODE, KeyEvent.KEYCODE_PAGE_DOWN, 1);
+        special("Del", CODE, KeyEvent.KEYCODE_FORWARD_DEL, 1);
+        rows++;
         special("Esc", CODE, KeyEvent.KEYCODE_ESCAPE, 1);
         special("Tab", CODE, KeyEvent.KEYCODE_TAB, 1);
         special("Ctrl", CTRL, 0, 1);
@@ -87,13 +105,19 @@ class KeyboardView extends View {
         shift = 0;
         ctrl = alt = false;
         cancelAll();
+        SharedPreferences p = Clips.prefs(getContext());
+        colors = THEMES[p.getInt("theme", 0) % THEMES.length];
+        scale = p.getInt("height", 100) / 100f;
+        textScale = p.getInt("text", 100) / 100f;
+        vibrate = p.getBoolean("vibrate", false);
+        requestLayout();
         invalidate();
     }
 
     @Override
     protected void onMeasure(int w, int h) {
         int screen = getResources().getDisplayMetrics().heightPixels;
-        int height = (int) Math.min(rows * 46 * dp, screen * 0.55f);
+        int height = (int) Math.min(rows * 44 * dp * scale, screen * 0.65f);
         setMeasuredDimension(MeasureSpec.getSize(w), height);
     }
 
@@ -114,23 +138,23 @@ class KeyboardView extends View {
 
     @Override
     protected void onDraw(Canvas c) {
-        c.drawColor(0xFF0D1117);
+        c.drawColor(colors[0]);
         float gap = 2 * dp;
         for (int i = 0; i < keys.size(); i++) {
             Key k = keys.get(i);
             boolean active = (k.type == SHIFT && shift > 0) || (k.type == CTRL && ctrl)
                     || (k.type == ALT && alt);
             for (Key h : held) if (h == k) active = true;
-            paint.setColor(active ? 0xFF238636 : 0xFF21262D);
+            paint.setColor(active ? colors[2] : colors[1]);
             c.drawRoundRect(k.box.left + gap, k.box.top + gap, k.box.right - gap,
                     k.box.bottom - gap, 6 * dp, 6 * dp, paint);
             paint.setColor(0xFFE6EDF3);
-            paint.setTextSize(17 * dp);
+            paint.setTextSize(17 * dp * textScale);
             c.drawText(shift > 0 ? k.upper : k.label, k.box.centerX(),
                     k.box.centerY() + 6 * dp, paint);
             if (k.alt != null) {
                 paint.setColor(0xFF8B949E);
-                paint.setTextSize(11 * dp);
+                paint.setTextSize(11 * dp * textScale);
                 c.drawText(k.alt, k.box.right - 9 * dp, k.box.top + 14 * dp, paint);
             }
         }
@@ -162,6 +186,7 @@ class KeyboardView extends View {
             if (!k.box.contains(x, y)) continue;
             held[id] = k;
             startY[id] = y;
+            if (vibrate) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             if (k.type == CODE) { // arrows and delete act at once and repeat
                 sendCode(k.code);
                 timers[id] = new Runnable() {
@@ -191,10 +216,24 @@ class KeyboardView extends View {
         if (k.type == SHIFT) shift = (shift + 1) % 3;
         else if (k.type == CTRL) ctrl = !ctrl;
         else if (k.type == ALT) alt = !alt;
+        else if (k.type == TOOL) tool(k.code);
         else if (k.type == ENTER) service.enter();
         else if (k.type == CHAR) {
             if (useAlt && k.alt != null) service.type(k.alt);
             else typeKey(k);
+        }
+    }
+
+    private void tool(int which) {
+        if (which == 0) service.openSettings();
+        else if (which == 1) service.showClips();
+        else { // cycle 80% to 140%
+            SharedPreferences p = Clips.prefs(getContext());
+            int next = p.getInt("height", 100) + 20;
+            if (next > 140) next = 80;
+            p.edit().putInt("height", next).apply();
+            scale = next / 100f;
+            requestLayout();
         }
     }
 
