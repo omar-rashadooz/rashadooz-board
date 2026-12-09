@@ -6,7 +6,7 @@ import android.view.*;
 import java.util.ArrayList;
 
 class KeyboardView extends View {
-    private static final int CHAR = 0, CODE = 1, SHIFT = 2, CTRL = 3, ALT = 4, ENTER = 5, TOOL = 6, SUGGEST = 7, CAPS = 8;
+    private static final int CHAR = 0, CODE = 1, SHIFT = 2, CTRL = 3, ALT = 4, ENTER = 5, TOOL = 6, SUGGEST = 7, CAPS = 8, PAGE = 9;
     private static final int MAX = 10;
 
     private static class Key {
@@ -22,7 +22,8 @@ class KeyboardView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
     private int rows, shift; // shift: 0 off, 1 once, 2 caps lock
-    private boolean ctrl, alt, vibrate, caps;
+    private boolean ctrl, alt, vibrate, caps, twoPages;
+    private int page; // two-page mode: 0 letters, 1 symbols, 2 function keys
     private float scale = 1, textScale = 1;
     // background, key, active, text, hint
     private static final int[][] THEMES = {
@@ -53,6 +54,11 @@ class KeyboardView extends View {
         rows = 0;
         SharedPreferences p = Clips.prefs(getContext());
         boolean ar = p.getBoolean("arabic", false);
+        twoPages = p.getBoolean("pages", true);
+        if (twoPages) {
+            buildPages(p, ar);
+            return;
+        }
         special("⚙", TOOL, 0, 1);
         special("Clip", TOOL, 1, 1);
         special("Size", TOOL, 2, 1);
@@ -99,6 +105,76 @@ class KeyboardView extends View {
         rows++;
     }
 
+    // Fewer, bigger keys. Every page has 6 rows so the height never jumps
+    private void buildPages(SharedPreferences p, boolean ar) {
+        if (page == 0) {
+            special("⚙", TOOL, 0, 1);
+            special("Clip", TOOL, 1, 1);
+            special("Pass", TOOL, 4, 1);
+            if (p.getBoolean("suggest", true))
+                for (int i = 0; i < 3; i++) special("", SUGGEST, i, 2);
+            rows++;
+            String digits = ar && p.getBoolean("arnum", true) ? "١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ٠" : "1 2 3 4 5 6 7 8 9 0";
+            chars(digits, "! @ # $ % ^ & * ( )");
+            if (ar) {
+                chars("ض ص ث ق ف غ ع ه خ ح ج د", "َ ً ُ ٌ لإ إ ‘ ÷ × ؛ < >");
+                chars("ش س ي ب ل ا ت ن م ك ط", "ِ ٍ ] [ لأ أ ـ ، / : \"");
+                add("ئ ء ؤ ر لا ى ة و ز ظ", "~ ْ } { لآ آ ’ , . ؟");
+            } else {
+                chars("q w e r t y u i o p", "Q W E R T Y U I O P");
+                chars("a s d f g h j k l", "A S D F G H J K L");
+                special("⇧", SHIFT, 0, 1.5f);
+                add("z x c v b n m", "Z X C V B N M");
+            }
+            special("⌫", CODE, KeyEvent.KEYCODE_DEL, 1.5f);
+            rows++;
+        } else {
+            special("Esc", CODE, KeyEvent.KEYCODE_ESCAPE, 1);
+            special("Tab", CODE, KeyEvent.KEYCODE_TAB, 1);
+            special("Alt", ALT, 0, 1);
+            special("←", CODE, KeyEvent.KEYCODE_DPAD_LEFT, 1);
+            special("↓", CODE, KeyEvent.KEYCODE_DPAD_DOWN, 1);
+            special("↑", CODE, KeyEvent.KEYCODE_DPAD_UP, 1);
+            special("→", CODE, KeyEvent.KEYCODE_DPAD_RIGHT, 1);
+            rows++;
+            if (page == 1) {
+                String[] lines = {"! @ # $ % ^ & * ( )", "` ~ - _ = + [ ] { }",
+                        (ar ? "ذ" : "\\") + " | ; : ' \" < > / ?"};
+                for (String line : lines) chars(line, line);
+                special("Fn", PAGE, 2, 1.5f);
+            } else {
+                for (int i = 0; i < 12; i++) {
+                    special("F" + (i + 1), CODE, KeyEvent.KEYCODE_F1 + i, 1);
+                    if (i % 6 == 5) rows++;
+                }
+                special("PgUp", CODE, KeyEvent.KEYCODE_PAGE_UP, 1);
+                special("PgDn", CODE, KeyEvent.KEYCODE_PAGE_DOWN, 1);
+                special("Size", TOOL, 2, 1);
+                special("\\", CHAR, 0, 1);
+                rows++;
+                special("Sym", PAGE, 1, 1.5f);
+            }
+            special("Home", CODE, KeyEvent.KEYCODE_MOVE_HOME, 1);
+            special("End", CODE, KeyEvent.KEYCODE_MOVE_END, 1);
+            special("Del", CODE, KeyEvent.KEYCODE_FORWARD_DEL, 1);
+            special("⌫", CODE, KeyEvent.KEYCODE_DEL, 1.5f);
+            rows++;
+        }
+        special(page == 0 ? "?123" : "ABC", PAGE, page == 0 ? 1 : 0, 1.5f);
+        special("Ctrl", CTRL, 0, 1.2f);
+        special(ar ? "EN" : "عربي", TOOL, 3, 1.2f);
+        add(ar ? "،" : ",", "<");
+        special("space", CHAR, 0, 4);
+        add(".", ">");
+        special("⏎", ENTER, 0, 1.5f);
+        rows++;
+    }
+
+    private void chars(String main, String shifted) {
+        add(main, shifted);
+        rows++;
+    }
+
     private String shown(Key k) {
         return shift > 0 || (caps && k.letter) ? k.upper : k.label;
     }
@@ -127,7 +203,7 @@ class KeyboardView extends View {
             k.upper = u[i];
             char c = m[i].charAt(0);
             k.letter = c >= 'a' && c <= 'z';
-            k.hint = !k.letter;
+            k.hint = !k.letter && !k.upper.equals(k.label);
         }
     }
 
@@ -140,6 +216,7 @@ class KeyboardView extends View {
         scale = p.getInt("height", 100) / 100f;
         textScale = p.getInt("text", 100) / 100f;
         vibrate = p.getBoolean("vibrate", false);
+        page = 0;
         build();
         requestLayout();
         invalidate();
@@ -148,7 +225,7 @@ class KeyboardView extends View {
     @Override
     protected void onMeasure(int w, int h) {
         int screen = getResources().getDisplayMetrics().heightPixels;
-        int height = (int) Math.min(rows * 44 * dp * scale, screen * 0.8f);
+        int height = (int) Math.min(rows * (twoPages ? 50 : 44) * dp * scale, screen * 0.8f);
         setMeasuredDimension(MeasureSpec.getSize(w), height);
     }
 
@@ -252,6 +329,12 @@ class KeyboardView extends View {
         else if (k.type == CAPS) caps = !caps;
         else if (k.type == CTRL) ctrl = !ctrl;
         else if (k.type == ALT) alt = !alt;
+        else if (k.type == PAGE) {
+            page = k.code;
+            build();
+            requestLayout();
+            service.refresh();
+        }
         else if (k.type == TOOL) tool(k.code);
         else if (k.type == SUGGEST) service.pick(k.label);
         else if (k.type == ENTER) service.enter();

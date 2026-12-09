@@ -43,7 +43,8 @@ public class MainActivity extends Activity {
         toggle(box, p, "history", "Save clipboard history (72 hours)", true);
         toggle(box, p, "suggest", "Word suggestions", true);
         toggle(box, p, "pairs", "Auto close ( [ {", false);
-        toggle(box, p, "fkeys", "Show F1-F12 row", true);
+        toggle(box, p, "pages", "Two pages (easier on phones)", true);
+        toggle(box, p, "fkeys", "F1-F12 row (one page mode)", true);
         toggle(box, p, "autopin", "Pin everything I copy", false);
         toggle(box, p, "arnum", "Arabic numbers in Arabic layout", true);
         Button vault = new Button(this);
