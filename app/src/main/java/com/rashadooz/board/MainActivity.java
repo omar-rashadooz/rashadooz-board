@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
         box.addView(test);
 
         SharedPreferences p = Clips.prefs(this);
-        String[] names = {"Navy", "Dark", "Light", "Matrix"};
+        String[] names = {"Navy", "Dark", "Light", "Matrix", "Style Dark"};
         Button theme = new Button(this);
         theme.setText("Theme: " + names[p.getInt("theme", 0)]);
         theme.setOnClickListener(v -> {
@@ -43,8 +43,13 @@ public class MainActivity extends Activity {
         toggle(box, p, "history", "Save clipboard history (72 hours)", true);
         toggle(box, p, "suggest", "Word suggestions", true);
         toggle(box, p, "pairs", "Auto close ( [ {", false);
-        toggle(box, p, "symbols", "Show symbol row", true);
-        toggle(box, p, "numbers", "Show number row", true);
+        toggle(box, p, "fkeys", "Show F1-F12 row", true);
+        toggle(box, p, "autopin", "Pin everything I copy", false);
+        toggle(box, p, "arnum", "Arabic numbers in Arabic layout", true);
+        Button vault = new Button(this);
+        vault.setText("Password manager");
+        vault.setOnClickListener(v -> startActivity(new Intent(this, VaultActivity.class)));
+        box.addView(vault);
         Button forget = new Button(this);
         forget.setText("Forget learned words");
         forget.setOnClickListener(v -> Words.clear(this));
@@ -71,7 +76,7 @@ public class MainActivity extends Activity {
         TextView label = new TextView(this);
         label.setText(name + ": " + p.getInt(key, 100) + "%");
         SeekBar bar = new SeekBar(this);
-        bar.setMax(60);
+        bar.setMax(120);
         bar.setProgress(p.getInt(key, 100) - 80);
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar s, int value, boolean user) {

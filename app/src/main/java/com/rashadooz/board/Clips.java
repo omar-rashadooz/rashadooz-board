@@ -58,9 +58,9 @@ class Clips {
         if (!fresh && prefs(c).getInt("last", 0) == text.hashCode()) return;
         prefs(c).edit().putInt("last", text.hashCode()).apply();
         ArrayList<Item> list = load(c);
-        boolean pinned = false;
+        boolean pinned = prefs(c).getBoolean("autopin", false);
         for (int i = list.size() - 1; i >= 0; i--)
-            if (list.get(i).text.equals(text)) pinned = list.remove(i).pinned;
+            if (list.get(i).text.equals(text)) pinned |= list.remove(i).pinned;
         list.add(0, new Item(text, System.currentTimeMillis(), pinned));
         save(c, list);
     }

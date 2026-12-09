@@ -6,11 +6,12 @@ import android.view.*;
 import java.util.ArrayList;
 
 class KeyboardView extends View {
-    private static final int CHAR = 0, CODE = 1, SHIFT = 2, CTRL = 3, ALT = 4, ENTER = 5, TOOL = 6, SUGGEST = 7;
+    private static final int CHAR = 0, CODE = 1, SHIFT = 2, CTRL = 3, ALT = 4, ENTER = 5, TOOL = 6, SUGGEST = 7, CAPS = 8;
     private static final int MAX = 10;
 
     private static class Key {
-        String label, upper, alt;
+        String label, upper;
+        boolean hint, letter;
         int type, code, row;
         float weight = 1;
         final RectF box = new RectF();
@@ -21,14 +22,15 @@ class KeyboardView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
     private int rows, shift; // shift: 0 off, 1 once, 2 caps lock
-    private boolean ctrl, alt, vibrate;
+    private boolean ctrl, alt, vibrate, caps;
     private float scale = 1, textScale = 1;
     // background, key, active, text, hint
     private static final int[][] THEMES = {
         {0xFF111B29, 0xFF22344F, 0xFFC98B3C, 0xFFF3EBDD, 0xFFE8B06A},
         {0xFF0D1117, 0xFF21262D, 0xFF238636, 0xFFE6EDF3, 0xFF8B949E},
         {0xFFD9DDE3, 0xFFFFFFFF, 0xFFFFC773, 0xFF111111, 0xFF666666},
-        {0xFF000000, 0xFF06180A, 0xFF0F6B25, 0xFF4CFF72, 0xFF2A9D45}};
+        {0xFF000000, 0xFF06180A, 0xFF0F6B25, 0xFF4CFF72, 0xFF2A9D45},
+        {0xFF000000, 0xFF0A0A0A, 0xFF333333, 0xFFA8A8A8, 0xFF555555}};
     private int[] colors = THEMES[0];
 
     private final Key[] held = new Key[MAX];
@@ -50,49 +52,55 @@ class KeyboardView extends View {
         keys.clear();
         rows = 0;
         SharedPreferences p = Clips.prefs(getContext());
-        boolean arabic = p.getBoolean("arabic", false);
-        if (p.getBoolean("suggest", true)) {
-            for (int i = 0; i < 3; i++) special("", SUGGEST, i, 1);
-            rows++;
-        }
+        boolean ar = p.getBoolean("arabic", false);
         special("⚙", TOOL, 0, 1);
         special("Clip", TOOL, 1, 1);
         special("Size", TOOL, 2, 1);
-        special("Home", CODE, KeyEvent.KEYCODE_MOVE_HOME, 1);
-        special("End", CODE, KeyEvent.KEYCODE_MOVE_END, 1);
+        special("Pass", TOOL, 4, 1);
+        if (p.getBoolean("suggest", true))
+            for (int i = 0; i < 3; i++) special("", SUGGEST, i, 2);
+        rows++;
+        if (p.getBoolean("fkeys", true)) {
+            special("Esc", CODE, KeyEvent.KEYCODE_ESCAPE, 1);
+            for (int i = 0; i < 12; i++) special("F" + (i + 1), CODE, KeyEvent.KEYCODE_F1 + i, 1);
+            special("Del", CODE, KeyEvent.KEYCODE_FORWARD_DEL, 1);
+            rows++;
+        }
+        String digits = ar && p.getBoolean("arnum", true) ? "١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ٠" : "1 2 3 4 5 6 7 8 9 0";
+        add((ar ? "ذ " : "` ") + digits + " - =", (ar ? "ّ" : "~") + " ! @ # $ % ^ & * ( ) _ +");
+        special("⌫", CODE, KeyEvent.KEYCODE_DEL, 1.7f);
+        rows++;
+        special("Tab", CODE, KeyEvent.KEYCODE_TAB, 1.4f);
+        if (ar) add("ض ص ث ق ف غ ع ه خ ح ج د \\", "َ ً ُ ٌ لإ إ ‘ ÷ × ؛ < > |");
+        else add("q w e r t y u i o p [ ] \\", "Q W E R T Y U I O P { } |");
+        rows++;
+        special("Caps", CAPS, 0, 1.7f);
+        if (ar) add("ش س ي ب ل ا ت ن م ك ط", "ِ ٍ ] [ لأ أ ـ ، / : \"");
+        else add("a s d f g h j k l ; '", "A S D F G H J K L : \"");
+        special("⏎", ENTER, 0, 1.8f);
+        rows++;
+        special("⇧", SHIFT, 0, 2);
+        if (ar) add("ئ ء ؤ ر لا ى ة و ز ظ", "~ ْ } { لآ آ ’ , . ؟");
+        else add("z x c v b n m , . /", "Z X C V B N M < > ?");
+        special("↑", CODE, KeyEvent.KEYCODE_DPAD_UP, 1);
+        special("⇧", SHIFT, 0, 1);
+        rows++;
+        special("Ctrl", CTRL, 0, 1.3f);
+        special(ar ? "EN" : "عربي", TOOL, 3, 1.3f);
+        special("Alt", ALT, 0, 1);
+        special("space", CHAR, 0, 5);
         special("PgUp", CODE, KeyEvent.KEYCODE_PAGE_UP, 1);
         special("PgDn", CODE, KeyEvent.KEYCODE_PAGE_DOWN, 1);
-        special("Del", CODE, KeyEvent.KEYCODE_FORWARD_DEL, 1);
-        rows++;
-        special("Esc", CODE, KeyEvent.KEYCODE_ESCAPE, 1);
-        special("Tab", CODE, KeyEvent.KEYCODE_TAB, 1);
-        special("Ctrl", CTRL, 0, 1);
-        special("Alt", ALT, 0, 1);
+        special("Home", CODE, KeyEvent.KEYCODE_MOVE_HOME, 1);
+        special("End", CODE, KeyEvent.KEYCODE_MOVE_END, 1);
         special("←", CODE, KeyEvent.KEYCODE_DPAD_LEFT, 1);
         special("↓", CODE, KeyEvent.KEYCODE_DPAD_DOWN, 1);
-        special("↑", CODE, KeyEvent.KEYCODE_DPAD_UP, 1);
         special("→", CODE, KeyEvent.KEYCODE_DPAD_RIGHT, 1);
         rows++;
-        if (p.getBoolean("symbols", true)) chars("{ } ( ) [ ] < > ; = \" '", null);
-        if (p.getBoolean("numbers", true)) chars("1 2 3 4 5 6 7 8 9 0", null);
-        if (arabic) {
-            chars("ض ص ث ق ف غ ع ه خ ح ج د", "ً ٌ َ ُ ِ ّ ْ ٍ { } [ ]");
-            chars("ش س ي ب ل ا ت ن م ك ط ذ", "\\ | إ # لا أ ـ ، / : \" ؛");
-            add("ئ ء ؤ ر ى ة و ز ظ", "~ آ & * ( ) - + =");
-        } else {
-            chars("q w e r t y u i o p", "! @ # $ % ^ & * ( )");
-            chars("a s d f g h j k l", "~ ` | \\ / - _ + =");
-            special("⇧", SHIFT, 0, 1.5f);
-            add("z x c v b n m", "{ } [ ] : \" '");
-        }
-        special("⌫", CODE, KeyEvent.KEYCODE_DEL, 1.5f);
-        rows++;
-        special(arabic ? "EN" : "عربي", TOOL, 3, 1.3f);
-        add(arabic ? "،" : ",", "<");
-        special("space", CHAR, 0, 4);
-        add(arabic ? ". ؟" : ". ?", "> /");
-        special("⏎", ENTER, 0, 1.5f);
-        rows++;
+    }
+
+    private String shown(Key k) {
+        return shift > 0 || (caps && k.letter) ? k.upper : k.label;
     }
 
     void suggest(java.util.List<String> words) {
@@ -112,19 +120,15 @@ class KeyboardView extends View {
         return k;
     }
 
-    private void add(String main, String alts) {
-        String[] m = main.split(" ");
-        String[] a = alts == null ? null : alts.split(" ");
+    private void add(String main, String shifted) {
+        String[] m = main.split(" "), u = shifted.split(" ");
         for (int i = 0; i < m.length; i++) {
             Key k = special(m[i], CHAR, 0, 1);
-            k.upper = m[i].toUpperCase(java.util.Locale.ROOT);
-            if (a != null) k.alt = a[i];
+            k.upper = u[i];
+            char c = m[i].charAt(0);
+            k.letter = c >= 'a' && c <= 'z';
+            k.hint = !k.letter;
         }
-    }
-
-    private void chars(String main, String alts) {
-        add(main, alts);
-        rows++;
     }
 
     void reset() {
@@ -144,7 +148,7 @@ class KeyboardView extends View {
     @Override
     protected void onMeasure(int w, int h) {
         int screen = getResources().getDisplayMetrics().heightPixels;
-        int height = (int) Math.min(rows * 44 * dp * scale, screen * 0.65f);
+        int height = (int) Math.min(rows * 44 * dp * scale, screen * 0.8f);
         setMeasuredDimension(MeasureSpec.getSize(w), height);
     }
 
@@ -170,7 +174,7 @@ class KeyboardView extends View {
         float gap = 2 * dp;
         for (int i = 0; i < keys.size(); i++) {
             Key k = keys.get(i);
-            boolean active = (k.type == SHIFT && shift > 0) || (k.type == CTRL && ctrl)
+            boolean active = (k.type == SHIFT && shift > 0) || (k.type == CAPS && caps) || (k.type == CTRL && ctrl)
                     || (k.type == ALT && alt);
             for (Key h : held) if (h == k) active = true;
             paint.setColor(active ? colors[2] : colors[1]);
@@ -178,12 +182,15 @@ class KeyboardView extends View {
                     k.box.bottom - gap, 6 * dp, 6 * dp, paint);
             paint.setColor(colors[3]);
             paint.setTextSize(17 * dp * textScale);
-            c.drawText(shift > 0 ? k.upper : k.label, k.box.centerX(),
+            String label = shown(k);
+            float wide = paint.measureText(label), room = k.box.width() - 8 * dp;
+            if (wide > room && wide > 0) paint.setTextSize(paint.getTextSize() * room / wide);
+            c.drawText(label, k.box.centerX(),
                     k.box.centerY() + 6 * dp, paint);
-            if (k.alt != null) {
+            if (k.hint) {
                 paint.setColor(colors[4]);
                 paint.setTextSize(11 * dp * textScale);
-                c.drawText(k.alt, k.box.right - 9 * dp, k.box.top + 14 * dp, paint);
+                c.drawText(k.upper, k.box.right - 9 * dp, k.box.top + 14 * dp, paint);
             }
         }
     }
@@ -224,7 +231,7 @@ class KeyboardView extends View {
                     }
                 };
                 postDelayed(timers[id], 400);
-            } else if (k.alt != null) { // long press types the small symbol
+            } else if (k.type == CHAR && k.upper.length() > 0 && !k.upper.equals(k.label)) {
                 timers[id] = () -> {
                     release(id, true);
                     invalidate();
@@ -241,14 +248,15 @@ class KeyboardView extends View {
         held[id] = null;
         if (timers[id] != null) removeCallbacks(timers[id]);
         timers[id] = null;
-        if (k.type == SHIFT) shift = (shift + 1) % 3;
+        if (k.type == SHIFT) shift = 1 - shift;
+        else if (k.type == CAPS) caps = !caps;
         else if (k.type == CTRL) ctrl = !ctrl;
         else if (k.type == ALT) alt = !alt;
         else if (k.type == TOOL) tool(k.code);
         else if (k.type == SUGGEST) service.pick(k.label);
         else if (k.type == ENTER) service.enter();
         else if (k.type == CHAR) {
-            if (useAlt && k.alt != null) service.type(k.alt);
+            if (useAlt && !k.label.equals("space")) service.type(k.upper);
             else typeKey(k);
         }
     }
@@ -256,6 +264,7 @@ class KeyboardView extends View {
     private void tool(int which) {
         if (which == 0) service.openSettings();
         else if (which == 1) service.showClips();
+        else if (which == 4) service.showVault();
         else if (which == 3) {
             SharedPreferences p = Clips.prefs(getContext());
             p.edit().putBoolean("arabic", !p.getBoolean("arabic", false)).apply();
@@ -266,7 +275,7 @@ class KeyboardView extends View {
         else { // cycle 80% to 140%
             SharedPreferences p = Clips.prefs(getContext());
             int next = p.getInt("height", 100) + 20;
-            if (next > 140) next = 80;
+            if (next > 200) next = 80;
             p.edit().putInt("height", next).apply();
             scale = next / 100f;
             requestLayout();
@@ -274,12 +283,11 @@ class KeyboardView extends View {
     }
 
     private void typeKey(Key k) {
-        String text = k.label.equals("space") ? " " : (shift > 0 ? k.upper : k.label);
+        String text = k.label.equals("space") ? " " : shown(k);
         char c = k.label.charAt(0);
-        boolean letter = k.label.length() == 1 && c >= 'a' && c <= 'z';
-        if ((ctrl || alt) && letter) sendCode(KeyEvent.KEYCODE_A + (c - 'a'));
+        if ((ctrl || alt) && k.letter) sendCode(KeyEvent.KEYCODE_A + (c - 'a'));
         else service.type(text);
-        if (shift == 1) shift = 0;
+        shift = 0;
     }
 
     private void sendCode(int code) {

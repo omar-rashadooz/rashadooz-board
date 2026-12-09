@@ -14,7 +14,7 @@ import android.view.inputmethod.InputConnection;
 public class KeyboardService extends InputMethodService {
     private KeyboardView view;
     private ScrollView panel;
-    private boolean secret;
+    private boolean secret, filled;
     private ClipboardManager clipboard;
     private final ClipboardManager.OnPrimaryClipChangedListener listener = () -> capture(true);
 
@@ -45,6 +45,39 @@ public class KeyboardService extends InputMethodService {
 
     void openSettings() {
         startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    void showVault() {
+        if (!Vault.unlocked()) {
+            startActivity(new Intent(this, VaultActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.addView(button("← Back to keyboard", v -> panel.setVisibility(View.GONE)));
+        for (String[] e : Vault.load(this)) {
+            LinearLayout row = new LinearLayout(this);
+            row.addView(button(e[0] + "  |  " + e[1], v -> fill(e[1])), new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(button("Password", v -> fill(e[2])));
+            list.addView(row);
+        }
+        show(list);
+    }
+
+    // Typed directly, so it is never learned or auto-paired
+    private void fill(String value) {
+        InputConnection ic = getCurrentInputConnection();
+        filled = true;
+        if (ic != null) ic.commitText(value, 1);
+        panel.setVisibility(View.GONE);
+    }
+
+    private void show(View content) {
+        panel.removeAllViews();
+        panel.addView(content);
+        panel.getLayoutParams().height = view.getHeight();
+        panel.setVisibility(View.VISIBLE);
+        panel.requestLayout();
     }
 
     void showClips() {
@@ -80,11 +113,7 @@ public class KeyboardService extends InputMethodService {
             }));
             list.addView(row);
         }
-        panel.removeAllViews();
-        panel.addView(list);
-        panel.getLayoutParams().height = view.getHeight();
-        panel.setVisibility(View.VISIBLE);
-        panel.requestLayout();
+        show(list);
     }
 
     private Button button(String text, View.OnClickListener click) {
@@ -116,6 +145,7 @@ public class KeyboardService extends InputMethodService {
         int variation = info.inputType & (InputType.TYPE_MASK_CLASS | InputType.TYPE_MASK_VARIATION);
         secret = variation == 0x81 || variation == 0x91 || variation == 0xe1 || variation == 0x12
                 || (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0;
+        filled = false;
         capture(false);
         if (view != null) {
             view.reset();
@@ -151,7 +181,7 @@ public class KeyboardService extends InputMethodService {
     }
 
     private void learn() {
-        if (!secret && Clips.prefs(this).getBoolean("suggest", true)) Words.learn(this, word());
+        if (!secret && !filled && Clips.prefs(this).getBoolean("suggest", true)) Words.learn(this, word());
     }
 
     void refresh() {

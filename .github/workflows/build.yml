@@ -16,8 +16,8 @@ jobs:
         run: |
           test -n "$KEYSTORE_B64" || { echo "Add the KEYSTORE_B64 and KEY_PASS secrets"; exit 1; }
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/board.p12"
-          KEYSTORE_FILE="$RUNNER_TEMP/board.p12" gradle assembleDebug
+          KEYSTORE_FILE="$RUNNER_TEMP/board.p12" gradle assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: rashadooz-board-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
