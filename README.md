@@ -25,13 +25,14 @@ Most phone keyboards are made for chatting. Writing code or using a terminal on 
 
 | Area | What you get |
 |---|---|
-| Developer keys | Symbol row, number row, long press or swipe down for extra symbols |
+| Layout | Computer-style key order with number row, Tab, Caps, Shift and an optional F1-F12 row |
 | Terminal keys | Esc, Tab, Ctrl, Alt, arrows, Home, End, PgUp, PgDn, Del |
-| Languages | English and Arabic, switched with one key |
+| Languages | English and Arabic with Arabic numerals, switched with one key |
 | Suggestions | Programming keywords and your own words, with no autocorrect |
-| Clipboard | History with pinning; unpinned items expire after 72 hours |
+| Clipboard | History with pinning; unpinned items expire after 72 hours; optional pinning of everything you copy |
+| Password manager | Save platform, username or email, and password; fill them from the keyboard |
 | Editing | Optional auto close for `(`, `[` and `{` |
-| Appearance | Navy, Dark, Light and Matrix themes; adjustable height and text size |
+| Appearance | Navy, Dark, Light, Matrix and Style Dark themes; height and text size from 80% to 200% |
 | Lightweight | Plain Java, no third-party libraries |
 
 ## Installation
@@ -47,15 +48,24 @@ Android shows a standard warning when you enable any third-party keyboard.
 
 | Action | How |
 |---|---|
-| Type the small symbol on a key | Long press, or swipe down |
-| Caps lock | Tap Shift twice |
+| Type the Shift character on a key | Long press, swipe down, or tap Shift first |
+| Caps lock | Tap Caps |
 | Shortcut such as Ctrl+C | Tap Ctrl, then the letter (English layout) |
 | Switch language | Tap the language key in the bottom row |
 | Resize the keyboard | Tap **Size** |
 | Clipboard history | Tap **Clip** |
+| Saved logins | Tap **Pass** |
 | Settings | Tap the gear key |
 
 Support for Ctrl and Alt shortcuts depends on the app you are typing in.
+
+## Password manager
+
+1. Set a screen lock on your device.
+2. Tap **Pass**, unlock, and add an entry.
+3. Return to the login field and tap **Pass** again to fill the username or password.
+
+Entries are encrypted with a key held in Android Keystore, and the list stays unlocked for two minutes. This feature has not been independently security reviewed and has no backup. Uninstalling the app deletes all entries.
 
 ## Privacy
 
@@ -80,7 +90,7 @@ Then push a commit and download the APK from the workflow run.
 To build locally you need JDK 17, Android SDK 35 and Gradle 8.9:
 
 ```bash
-gradle assembleDebug
+KEYSTORE_FILE=/path/to/key.p12 KEY_PASS=your-password gradle assembleRelease
 ```
 
 ## Project structure
@@ -91,14 +101,15 @@ app/src/main/java/com/rashadooz/board/
 ├── KeyboardView.java      Layouts, drawing and touch handling
 ├── MainActivity.java      Setup and settings screen
 ├── Clips.java             Clipboard history
-└── Words.java             Word suggestions
+├── Words.java             Word suggestions
+├── Vault.java             Encrypted password storage
+└── VaultActivity.java     Password manager screen
 ```
 
 ## Roadmap
 
 - Swipe on the space bar to move the cursor
 - Code snippets
-- Release build
 
 ## Contributing
 
