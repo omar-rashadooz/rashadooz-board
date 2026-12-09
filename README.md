@@ -25,7 +25,7 @@ Most phone keyboards are made for chatting. Writing code or using a terminal on 
 
 | Area | What you get |
 |---|---|
-| Layout | Computer-style key order with number row, Tab, Caps, Shift and an optional F1-F12 row |
+| Layout | Two-page mode with bigger keys (default), or a computer-style one-page layout |
 | Terminal keys | Esc, Tab, Ctrl, Alt, arrows, Home, End, PgUp, PgDn, Del |
 | Languages | English and Arabic with Arabic numerals, switched with one key |
 | Suggestions | Programming keywords and your own words, with no autocorrect |
@@ -49,10 +49,13 @@ Android shows a standard warning when you enable any third-party keyboard.
 | Action | How |
 |---|---|
 | Type the Shift character on a key | Long press, swipe down, or tap Shift first |
-| Caps lock | Tap Caps |
+| Symbols, arrows, Esc and Tab | Tap **?123** (two-page mode) |
+| F1-F12 | Tap **?123**, then **Fn** (two-page mode) |
+| Change layout mode | Settings, then **Two pages** |
+| Caps lock | Tap Caps (one-page mode) |
 | Shortcut such as Ctrl+C | Tap Ctrl, then the letter (English layout) |
 | Switch language | Tap the language key in the bottom row |
-| Resize the keyboard | Tap **Size** |
+| Resize the keyboard | Tap **Size** (on the Fn page in two-page mode) |
 | Clipboard history | Tap **Clip** |
 | Saved logins | Tap **Pass** |
 | Settings | Tap the gear key |
