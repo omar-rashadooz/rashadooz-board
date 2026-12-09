@@ -21,6 +21,8 @@ class KeyboardView extends View {
     private final ArrayList<Key> keys = new ArrayList<>();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
+    private Key pop; // key showing the long-press bubble
+    private long popStart;
     private int rows, shift; // shift: 0 off, 1 once, 2 caps lock
     private boolean ctrl, alt, vibrate, caps, twoPages;
     private int page; // two-page mode: 0 letters, 1 symbols, 2 function keys
@@ -51,6 +53,7 @@ class KeyboardView extends View {
     private void build() {
         cancelAll();
         keys.clear();
+        pop = null;
         rows = 0;
         SharedPreferences p = Clips.prefs(getContext());
         boolean ar = p.getBoolean("arabic", false);
@@ -118,7 +121,7 @@ class KeyboardView extends View {
             chars(digits, "! @ # $ % ^ & * ( )");
             if (ar) {
                 chars("ض ص ث ق ف غ ع ه خ ح ج د", "َ ً ُ ٌ لإ إ ‘ ÷ × ؛ < >");
-                chars("ش س ي ب ل ا ت ن م ك ط", "ِ ٍ ] [ لأ أ ـ ، / : \"");
+                chars("ش س ي ب ل ا ت ن م ك ط ذ", "ِ ٍ ] [ لأ أ ـ ، / : \" ّ");
                 add("ئ ء ؤ ر لا ى ة و ز ظ", "~ ْ } { لآ آ ’ , . ؟");
             } else {
                 chars("q w e r t y u i o p", "Q W E R T Y U I O P");
@@ -139,7 +142,7 @@ class KeyboardView extends View {
             rows++;
             if (page == 1) {
                 String[] lines = {"! @ # $ % ^ & * ( )", "` ~ - _ = + [ ] { }",
-                        (ar ? "ذ" : "\\") + " | ; : ' \" < > / ?"};
+                        "\\" + " | ; : ' \" < > / ?"};
                 for (String line : lines) chars(line, line);
                 special("Fn", PAGE, 2, 1.5f);
             } else {
@@ -163,9 +166,9 @@ class KeyboardView extends View {
         special(page == 0 ? "?123" : "ABC", PAGE, page == 0 ? 1 : 0, 1.5f);
         special("Ctrl", CTRL, 0, 1.2f);
         special(ar ? "EN" : "عربي", TOOL, 3, 1.2f);
-        add(ar ? "،" : ",", "<");
+        add(ar ? "،" : ",", ar ? "؛" : "!");
         special("space", CHAR, 0, 4);
-        add(".", ">");
+        add(".", ar ? "؟" : "?");
         special("⏎", ENTER, 0, 1.5f);
         rows++;
     }
@@ -270,6 +273,28 @@ class KeyboardView extends View {
                 c.drawText(k.upper, k.box.right - 9 * dp, k.box.top + 14 * dp, paint);
             }
         }
+        drawPop(c);
+    }
+
+    // The bubble grows for 120 ms, then disappears. Typing never waits for it
+    private void drawPop(Canvas c) {
+        if (pop == null) return;
+        long age = android.os.SystemClock.uptimeMillis() - popStart;
+        if (age > 350) {
+            pop = null;
+            return;
+        }
+        float size = 0.7f + 0.6f * Math.min(1f, age / 120f);
+        float w = Math.max(pop.box.width(), 40 * dp) * size;
+        float h = pop.box.height() * size;
+        float x = Math.max(w / 2, Math.min(getWidth() - w / 2, pop.box.centerX()));
+        float bottom = Math.max(h, pop.box.top);
+        paint.setColor(colors[2]);
+        c.drawRoundRect(x - w / 2, bottom - h, x + w / 2, bottom, 10 * dp, 10 * dp, paint);
+        paint.setColor(colors[3]);
+        paint.setTextSize(24 * dp * size);
+        c.drawText(pop.upper, x, bottom - h / 2 + 8 * dp * size, paint);
+        postInvalidateOnAnimation();
     }
 
     @Override
@@ -310,6 +335,8 @@ class KeyboardView extends View {
                 postDelayed(timers[id], 400);
             } else if (k.type == CHAR && k.upper.length() > 0 && !k.upper.equals(k.label)) {
                 timers[id] = () -> {
+                    pop = k;
+                    popStart = android.os.SystemClock.uptimeMillis();
                     release(id, true);
                     invalidate();
                 };
