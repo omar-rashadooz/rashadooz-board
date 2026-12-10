@@ -1,10 +1,12 @@
 package com.rashadooz.board;
 
 import android.content.Context;
+import java.io.*;
 import java.util.*;
 import org.json.*;
 
-// Suggestions only, never autocorrect. Learned words stay on this device
+// Suggestions only, never autocorrect. Learned words stay on this device.
+// Order: your learned words, code keywords, then the 5000 most common words of the language
 class Words {
     private static final String BUILT_IN = "auto bool break case catch char class const continue "
             + "def default delete double elif else enum except export extends false float for from "
@@ -12,6 +14,7 @@ class Words {
             + "public return sizeof static std string struct switch template this throw true try "
             + "typedef undefined unsigned using vector virtual void while yield async await";
     private static Map<String, Integer> learned;
+    private static String[] english, arabic;
 
     static boolean part(char c) {
         return Character.isLetterOrDigit(c) || c == '_'
@@ -31,25 +34,86 @@ class Words {
         return learned;
     }
 
+    private static void save(Context c) {
+        Clips.prefs(c).edit().putString("words", new JSONObject(load(c)).toString()).apply();
+    }
+
+    private static String[] dictionary(Context c, boolean arabicWord) {
+        if (arabicWord ? arabic != null : english != null) return arabicWord ? arabic : english;
+        ArrayList<String> list = new ArrayList<>();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(
+                c.getAssets().open(arabicWord ? "words_ar.txt" : "words_en.txt"), "UTF-8"))) {
+            for (String line; (line = r.readLine()) != null; ) list.add(line);
+        } catch (IOException ignored) { }
+        String[] result = list.toArray(new String[0]);
+        if (arabicWord) arabic = result;
+        else english = result;
+        return result;
+    }
+
     static void learn(Context c, String word) {
         if (word.length() < 3 || word.length() > 30 || Character.isDigit(word.charAt(0))) return;
         Map<String, Integer> map = load(c);
         if (map.size() >= 1000 && !map.containsKey(word)) map.values().removeIf(n -> n < 2);
         if (map.size() >= 1000 && !map.containsKey(word)) return;
         map.merge(word, 1, Integer::sum);
-        Clips.prefs(c).edit().putString("words", new JSONObject(map).toString()).apply();
+        save(c);
+    }
+
+    // For the settings screen: {word, count}, most used first
+    static List<String[]> all(Context c) {
+        Map<String, Integer> map = load(c);
+        List<String[]> list = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : map.entrySet())
+            list.add(new String[]{e.getKey(), String.valueOf(e.getValue())});
+        list.sort((x, y) -> Integer.parseInt(y[1]) - Integer.parseInt(x[1]));
+        return list;
+    }
+
+    static boolean add(Context c, String word) {
+        word = word.trim();
+        if (word.isEmpty() || word.length() > 30 || word.matches(".*\\s.*")) return false;
+        load(c).merge(word, 3, Integer::sum);
+        save(c);
+        return true;
+    }
+
+    static void remove(Context c, String word) {
+        load(c).remove(word);
+        save(c);
+    }
+
+    static boolean rename(Context c, String old, String fresh) {
+        Integer n = load(c).get(old);
+        if (n == null || !add(c, fresh)) return false;
+        if (!old.equals(fresh.trim())) load(c).remove(old);
+        load(c).put(fresh.trim(), n);
+        save(c);
+        return true;
     }
 
     static List<String> match(Context c, String prefix) {
         List<String> found = new ArrayList<>();
         if (prefix.isEmpty()) return found;
+        String low = prefix.toLowerCase(Locale.ROOT);
+        boolean capital = Character.isUpperCase(prefix.charAt(0));
         Map<String, Integer> map = load(c);
+        List<String> mine = new ArrayList<>();
         for (String w : map.keySet())
-            if (w.startsWith(prefix) && !w.equals(prefix)) found.add(w);
-        found.sort((x, y) -> map.get(y) - map.get(x));
+            if (w.toLowerCase(Locale.ROOT).startsWith(low) && !w.equals(prefix)) mine.add(w);
+        mine.sort((x, y) -> map.get(y) - map.get(x));
+        for (String w : mine) if (found.size() < 3) found.add(w);
         for (String w : BUILT_IN.split(" "))
-            if (w.startsWith(prefix) && !w.equals(prefix) && !found.contains(w)) found.add(w);
-        return found.size() > 3 ? found.subList(0, 3) : found;
+            if (found.size() < 3 && w.startsWith(low) && !w.equals(prefix) && !found.contains(w)) found.add(w);
+        boolean arabicWord = Character.UnicodeBlock.of(prefix.charAt(0)) == Character.UnicodeBlock.ARABIC;
+        if (found.size() < 3)
+            for (String w : dictionary(c, arabicWord)) {
+                if (!w.startsWith(low) || w.equals(low)) continue;
+                String shown = capital ? Character.toUpperCase(w.charAt(0)) + w.substring(1) : w;
+                if (!found.contains(shown)) found.add(shown);
+                if (found.size() == 3) break;
+            }
+        return found;
     }
 
     static void clear(Context c) {

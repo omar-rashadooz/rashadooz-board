@@ -51,6 +51,11 @@ public class MainActivity extends Activity {
         vault.setText("Password manager");
         vault.setOnClickListener(v -> startActivity(new Intent(this, VaultActivity.class)));
         box.addView(vault);
+        toggle(box, p, "spaceafter", "Add a space after a suggestion", true);
+        Button manage = new Button(this);
+        manage.setText("Learned words (edit, remove, add)");
+        manage.setOnClickListener(v -> startActivity(new Intent(this, WordsActivity.class)));
+        box.addView(manage);
         Button forget = new Button(this);
         forget.setText("Forget learned words");
         forget.setOnClickListener(v -> Words.clear(this));

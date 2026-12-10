@@ -195,7 +195,9 @@ public class KeyboardService extends InputMethodService {
         if (ic == null || choice.isEmpty()) return;
         ic.beginBatchEdit();
         ic.deleteSurroundingText(word().length(), 0);
-        ic.commitText(choice, 1);
+        boolean space = Clips.prefs(this).getBoolean("spaceafter", true);
+        ic.commitText(space ? choice + " " : choice, 1);
+        if (!secret) Words.learn(this, choice);
         ic.endBatchEdit();
     }
 
