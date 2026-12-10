@@ -3,6 +3,10 @@ package com.rashadooz.board;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.view.Gravity;
+import android.view.View;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.inputmethod.InputMethodManager;
@@ -73,11 +77,63 @@ public class MainActivity extends Activity {
         scroll.addView(box);
         FrameLayout root = new FrameLayout(this);
         root.addView(image);
-        root.addView(scroll);
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        column.addView(footer());
+        root.addView(column);
         setContentView(root);
     }
 
-    // 80% to 140%
+    private View footer() {
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(30, 24, 30, 24);
+        footer.setBackgroundColor(0xE6000000);
+
+        LinearLayout row = new LinearLayout(this);
+        row.addView(link("Developer profile", "https://github.com/omar-rashadooz"),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(link("Source code", "https://github.com/omar-rashadooz/rashadooz-board"),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        footer.addView(row);
+
+        String version = "";
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) { }
+        TextView info = new TextView(this);
+        info.setText("RASHADOOZ BOARD  |  Version " + version + "  |  MIT License");
+        info.setTextColor(0xFF9AA4B2);
+        info.setTextSize(12);
+        info.setGravity(Gravity.CENTER);
+        info.setPadding(0, 16, 0, 0);
+        footer.addView(info);
+        TextView by = new TextView(this);
+        by.setText("Made by Omar (omar-rashadooz)");
+        by.setTextColor(0xFFE8B06A);
+        by.setTextSize(12);
+        by.setGravity(Gravity.CENTER);
+        footer.addView(by);
+        return footer;
+    }
+
+    private Button link(String label, String url) {
+        Button b = new Button(this);
+        b.setAllCaps(false);
+        b.setText(label);
+        b.setTextColor(0xFFF3EBDD);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(0x33C98B3C);
+        shape.setCornerRadius(80);
+        shape.setStroke(3, 0xFFC98B3C);
+        b.setBackground(shape);
+        b.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
+        return b;
+    }
+
+    // 80% to 200%
     private void slider(LinearLayout box, SharedPreferences p, String key, String name) {
         TextView label = new TextView(this);
         label.setText(name + ": " + p.getInt(key, 100) + "%");
