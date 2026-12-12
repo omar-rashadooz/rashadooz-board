@@ -29,6 +29,8 @@ Most phone keyboards are made for chatting. Writing code or using a terminal on 
 | Terminal keys | Esc, Tab, Ctrl, Alt, arrows, Home, End, PgUp, PgDn, Del |
 | Languages | English and Arabic with Arabic numerals, switched with one key |
 | Suggestions | Your learned words, programming keywords and the 5000 most common English and Arabic words, with no autocorrect |
+| Emoji | Hand-drawn faces as the main set, plus hands, hearts, nature, food and objects |
+| Next word | Suggests the next word from the order you write in |
 | Learned words | A settings screen to view, edit, remove and add your own words |
 | Clipboard | History with pinning; unpinned items expire after 72 hours; optional pinning of everything you copy |
 | Password manager | Save platform, username or email, and password; fill them from the keyboard |
@@ -59,6 +61,8 @@ Android shows a standard warning when you enable any third-party keyboard.
 | Switch language | Tap the language key in the bottom row |
 | Resize the keyboard | Tap **Size** (on the Fn page in two-page mode) |
 | Clipboard history | Tap **Clip** |
+| Delete a learned word | Long press its suggestion slot and confirm |
+| Emoji | Tap **Emo** |
 | Accept a suggestion | Tap it; a space is added after it (can be turned off in settings) |
 | Edit learned words | Settings, then **Learned words** |
 | Saved logins | Tap **Pass** |
@@ -115,6 +119,7 @@ app/src/main/java/com/rashadooz/board/
 └── VaultActivity.java     Password manager screen
 
 app/src/main/assets/
+├── emoji_sheet.png        Hand-drawn emoji sprite sheet
 ├── words_en.txt           5000 common English words
 └── words_ar.txt           5000 common Arabic words
 ```
@@ -135,6 +140,8 @@ Released under the [MIT License](LICENSE).
 ## Acknowledgements
 
 The English and Arabic word lists are derived from [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer, shared under CC BY-SA 4.0. See [NOTICE.md](NOTICE.md) for details.
+
+The hand-drawn emoji art is from [Vecteezy.com](https://www.vecteezy.com) under its Free License and is not covered by the MIT License.
 
 ## Author
 

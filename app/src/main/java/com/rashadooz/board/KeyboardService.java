@@ -1,6 +1,7 @@
 package com.rashadooz.board;
 
 import android.content.*;
+import android.graphics.*;
 import android.inputmethodservice.InputMethodService;
 import android.os.PersistableBundle;
 import android.text.InputType;
@@ -15,6 +16,15 @@ public class KeyboardService extends InputMethodService {
     private KeyboardView view;
     private ScrollView panel;
     private boolean secret, filled;
+    private static Bitmap sheet;
+    private static final String[] DRAWN = "😀 😁 😂 🤣 😃 😄 😅 🙂 🤭 🤪 😆 😇 😈 😉 😊 😋 😌 😍 😎 😏 🥰 🤫 😗 😘 😙 😚 😛 😜 😝 🥳 🤮 🙁 😒 😓 😔 ☹️ 😖 😐 😑 😞 😟 😠 😡 😢 😣 😤 😥 😨 🤬 😦 😪 😫 😬 😭 🤯 😮 😰 😱 😲 😳 🙄 🫡 🫢 🫤 🫣 😴 😵 😮‍💨 😩 🫠 🤐 🤑 🤒 🤓 🤔 🤕 🤗 🤧 🤤 🤥 😷 🥱 🥴 🥵 🥶 🥹 🥺 🤢 🤩 🤨".split(" ");
+    private static final String[] TAB_NAMES = {"Faces", "Hands", "Hearts", "Nature", "Food", "Objects"};
+    private static final String[] TAB_LISTS = {
+        "👍 👎 👌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤝 🙏 ✍️ 👏 🙌 👐 🤲 💪 🙋 🤷 🤦 🙇 💁 🙆 🙅 👀 🧠 👑",
+        "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 ✨ ⭐ 🌟 💫 ⚡ 🔥 💥 💯 ✅ ❌ ❓ ❗ ⚠️ 🚫 ➕ ➖ ➡️ ⬅️ ⬆️ ⬇️ 🔔 🔒 🔑 ♻️ ✔️ ☪️ 🕌",
+        "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦆 🦉 🐺 🐴 🦄 🐝 🦋 🐢 🐍 🐙 🐬 🐳 🐟 🌵 🌲 🌴 🌸 🌹 🌻 🌞 🌙 ☁️ 🌈 ❄️ 💧 🌊",
+        "🍎 🍌 🍉 🍇 🍓 🍒 🍍 🥭 🍅 🥑 🥕 🌽 🍞 🧀 🍳 🥞 🍔 🍟 🍕 🌭 🌮 🍗 🍖 🍝 🍣 🍦 🍩 🍪 🎂 🍫 🍿 ☕ 🍵 🥤 🍺 🍷 🥛",
+        "⚽ 🏀 🏈 ⚾ 🎾 🏐 🎮 🎯 🎲 🎵 🎶 🎤 🎧 🎸 🎬 🏆 🥇 🎉 🎊 🎁 🚗 🚕 🚌 🚀 ✈️ 🚲 🏠 🏢 🌍 ⛰️ 🏖️ ⏰ 📱 💻 ⌨️ 🖥️ 📷 💡 🔋 📚 ✏️ 📌 📎 💰 💳"};
     private ClipboardManager clipboard;
     private final ClipboardManager.OnPrimaryClipChangedListener listener = () -> capture(true);
 
@@ -45,6 +55,99 @@ public class KeyboardService extends InputMethodService {
 
     void openSettings() {
         startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    void showEmoji() { showEmojiTab(0); }
+
+    private void showEmojiTab(int tab) {
+        if (sheet == null) {
+            try (java.io.InputStream in = getAssets().open("emoji_sheet.png")) {
+                sheet = BitmapFactory.decodeStream(in);
+            } catch (java.io.IOException ignored) { }
+        }
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.addView(button("← ABC", v -> panel.setVisibility(View.GONE)));
+        for (int i = 0; i < TAB_NAMES.length; i++) {
+            int index = i;
+            Button b = button(TAB_NAMES[i], v -> showEmojiTab(index));
+            if (i == tab) b.setBackgroundTintList(ColorStateList.valueOf(0xFFC98B3C));
+            tabs.addView(b);
+        }
+        HorizontalScrollView bar = new HorizontalScrollView(this);
+        bar.addView(tabs);
+        list.addView(bar);
+        String[] items = tab == 0 ? DRAWN : TAB_LISTS[tab - 1].split(" ");
+        int perRow = tab == 0 ? 6 : 8;
+        int cell = getResources().getDisplayMetrics().widthPixels / perRow;
+        LinearLayout row = null;
+        for (int i = 0; i < items.length; i++) {
+            if (i % perRow == 0) {
+                row = new LinearLayout(this);
+                list.addView(row);
+            }
+            String emoji = items[i];
+            View item;
+            if (tab == 0 && sheet != null) {
+                item = new Sprite(this, sheet, i);
+            } else {
+                TextView t = new TextView(this);
+                t.setText(emoji);
+                t.setTextSize(26);
+                t.setGravity(Gravity.CENTER);
+                item = t;
+            }
+            item.setOnClickListener(v -> {
+                InputConnection ic = getCurrentInputConnection();
+                if (ic != null) ic.commitText(emoji, 1);
+            });
+            row.addView(item, new LinearLayout.LayoutParams(cell, cell));
+        }
+        show(list);
+    }
+
+    // One drawing cut from the sprite sheet
+    private static class Sprite extends View {
+        private final Bitmap sheet;
+        private final Rect src, dst = new Rect();
+
+        Sprite(Context c, Bitmap sheet, int i) {
+            super(c);
+            this.sheet = sheet;
+            src = new Rect(i % 10 * 96, i / 10 * 96, i % 10 * 96 + 96, i / 10 * 96 + 96);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            int pad = getWidth() / 10;
+            dst.set(pad, pad, getWidth() - pad, getHeight() - pad);
+            c.drawBitmap(sheet, src, dst, null);
+        }
+    }
+
+    void askForget(String shown) {
+        String key = Words.find(this, shown);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(30, 30, 30, 30);
+        TextView message = new TextView(this);
+        message.setTextColor(0xFFF3EBDD);
+        message.setTextSize(18);
+        box.addView(message);
+        if (key == null) {
+            message.setText("\"" + shown + "\" is a built-in suggestion, not one of your learned words.");
+            box.addView(button("OK", v -> panel.setVisibility(View.GONE)));
+        } else {
+            message.setText("Delete \"" + key + "\" from your learned words?");
+            box.addView(button("Delete", v -> {
+                Words.remove(this, key);
+                panel.setVisibility(View.GONE);
+                refresh();
+            }));
+            box.addView(button("Cancel", v -> panel.setVisibility(View.GONE)));
+        }
+        show(box);
     }
 
     void showVault() {
@@ -181,23 +284,42 @@ public class KeyboardService extends InputMethodService {
     }
 
     private void learn() {
-        if (!secret && !filled && Clips.prefs(this).getBoolean("suggest", true)) Words.learn(this, word());
+        if (secret || filled || !Clips.prefs(this).getBoolean("suggest", true)) return;
+        String current = word();
+        Words.learn(this, current);
+        Words.pair(this, before(current.length()), current);
+    }
+
+    // The last whole word before the cursor, ignoring the last "skip" characters
+    private String before(int skip) {
+        InputConnection ic = getCurrentInputConnection();
+        CharSequence text = ic == null ? null : ic.getTextBeforeCursor(80, 0);
+        if (text == null || text.length() < skip) return "";
+        return Words.lastWord(text.subSequence(0, text.length() - skip).toString());
     }
 
     void refresh() {
         if (view == null) return;
         boolean on = !secret && Clips.prefs(this).getBoolean("suggest", true);
-        view.suggest(Words.match(this, on ? word() : ""));
+        String current = on ? word() : "";
+        if (!current.isEmpty()) view.suggest(Words.match(this, current));
+        else if (on && Clips.prefs(this).getBoolean("nextword", true)) view.suggest(Words.next(this, before(0)));
+        else view.suggest(java.util.Collections.emptyList());
     }
 
     void pick(String choice) {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null || choice.isEmpty()) return;
+        String current = word();
+        String previous = before(current.length());
         ic.beginBatchEdit();
-        ic.deleteSurroundingText(word().length(), 0);
+        ic.deleteSurroundingText(current.length(), 0);
         boolean space = Clips.prefs(this).getBoolean("spaceafter", true);
         ic.commitText(space ? choice + " " : choice, 1);
-        if (!secret) Words.learn(this, choice);
+        if (!secret) {
+            Words.learn(this, choice);
+            Words.pair(this, previous, choice);
+        }
         ic.endBatchEdit();
     }
 

@@ -15,6 +15,7 @@ class Words {
             + "typedef undefined unsigned using vector virtual void while yield async await";
     private static Map<String, Integer> learned;
     private static String[] english, arabic;
+    private static Map<String, Map<String, Integer>> pairs; // previous word -> next words
 
     static boolean part(char c) {
         return Character.isLetterOrDigit(c) || c == '_'
@@ -81,6 +82,78 @@ class Words {
     static void remove(Context c, String word) {
         load(c).remove(word);
         save(c);
+        String low = word.toLowerCase(Locale.ROOT);
+        Map<String, Map<String, Integer>> p = pairMap(c);
+        p.remove(low);
+        for (Map<String, Integer> next : p.values()) next.remove(low);
+        p.values().removeIf(Map::isEmpty);
+        savePairs(c);
+    }
+
+    // The learned word that matches a suggestion, or null for a built-in one
+    static String find(Context c, String shown) {
+        for (String key : load(c).keySet()) if (key.equalsIgnoreCase(shown)) return key;
+        return null;
+    }
+
+    private static Map<String, Map<String, Integer>> pairMap(Context c) {
+        if (pairs != null) return pairs;
+        pairs = new HashMap<>();
+        try {
+            JSONObject o = new JSONObject(Clips.prefs(c).getString("pairs", "{}"));
+            for (Iterator<String> i = o.keys(); i.hasNext(); ) {
+                String prev = i.next();
+                JSONObject inner = o.getJSONObject(prev);
+                Map<String, Integer> m = new HashMap<>();
+                for (Iterator<String> j = inner.keys(); j.hasNext(); ) {
+                    String next = j.next();
+                    m.put(next, inner.getInt(next));
+                }
+                pairs.put(prev, m);
+            }
+        } catch (JSONException ignored) { }
+        return pairs;
+    }
+
+    private static void savePairs(Context c) {
+        Clips.prefs(c).edit().putString("pairs", new JSONObject(pairMap(c)).toString()).apply();
+    }
+
+    // The last word of the text, only if the text ends with a space or new line
+    static String lastWord(String text) {
+        int end = text.length();
+        while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) end--;
+        if (end == text.length()) return "";
+        int start = end;
+        while (start > 0 && part(text.charAt(start - 1))) start--;
+        return text.substring(start, end).toLowerCase(Locale.ROOT);
+    }
+
+    // Remember that "next" followed "prev", so the order you write in is learned
+    static void pair(Context c, String prev, String next) {
+        next = next.toLowerCase(Locale.ROOT);
+        if (prev.length() < 2 || next.length() < 2 || next.length() > 30
+                || Character.isDigit(next.charAt(0))) return;
+        Map<String, Map<String, Integer>> p = pairMap(c);
+        if (p.size() >= 800 && !p.containsKey(prev)) return;
+        Map<String, Integer> m = p.computeIfAbsent(prev, k -> new HashMap<>());
+        m.merge(next, 1, Integer::sum);
+        if (m.size() > 8) {
+            String weakest = null;
+            for (Map.Entry<String, Integer> e : m.entrySet())
+                if (weakest == null || e.getValue() < m.get(weakest)) weakest = e.getKey();
+            m.remove(weakest);
+        }
+        savePairs(c);
+    }
+
+    static List<String> next(Context c, String prev) {
+        List<String> found = new ArrayList<>();
+        Map<String, Integer> m = prev.isEmpty() ? null : pairMap(c).get(prev);
+        if (m == null) return found;
+        found.addAll(m.keySet());
+        found.sort((x, y) -> m.get(y) - m.get(x));
+        return found.size() > 3 ? found.subList(0, 3) : found;
     }
 
     static boolean rename(Context c, String old, String fresh) {
@@ -118,6 +191,7 @@ class Words {
 
     static void clear(Context c) {
         learned = null;
-        Clips.prefs(c).edit().remove("words").apply();
+        pairs = null;
+        Clips.prefs(c).edit().remove("words").remove("pairs").apply();
     }
 }

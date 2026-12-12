@@ -96,6 +96,7 @@ class KeyboardView extends View {
         rows++;
         special("Ctrl", CTRL, 0, 1.3f);
         special(ar ? "EN" : "عربي", TOOL, 3, 1.3f);
+        special("Emo", TOOL, 5, 1.2f);
         special("Alt", ALT, 0, 1);
         special("space", CHAR, 0, 5);
         special("PgUp", CODE, KeyEvent.KEYCODE_PAGE_UP, 1);
@@ -166,6 +167,7 @@ class KeyboardView extends View {
         special(page == 0 ? "?123" : "ABC", PAGE, page == 0 ? 1 : 0, 1.5f);
         special("Ctrl", CTRL, 0, 1.2f);
         special(ar ? "EN" : "عربي", TOOL, 3, 1.2f);
+        special("Emo", TOOL, 5, 1.2f);
         add(ar ? "،" : ",", ar ? "؛" : "!");
         special("space", CHAR, 0, 4);
         add(".", ar ? "؟" : "?");
@@ -333,6 +335,14 @@ class KeyboardView extends View {
                     }
                 };
                 postDelayed(timers[id], 400);
+            } else if (k.type == SUGGEST && !k.label.isEmpty()) { // long press: forget this word
+                timers[id] = () -> {
+                    held[id] = null;
+                    timers[id] = null;
+                    service.askForget(k.label);
+                    invalidate();
+                };
+                postDelayed(timers[id], 500);
             } else if (k.type == CHAR && k.upper.length() > 0 && !k.upper.equals(k.label)) {
                 timers[id] = () -> {
                     pop = k;
@@ -375,6 +385,7 @@ class KeyboardView extends View {
         if (which == 0) service.openSettings();
         else if (which == 1) service.showClips();
         else if (which == 4) service.showVault();
+        else if (which == 5) service.showEmoji();
         else if (which == 3) {
             SharedPreferences p = Clips.prefs(getContext());
             p.edit().putBoolean("arabic", !p.getBoolean("arabic", false)).apply();

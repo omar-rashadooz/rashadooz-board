@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
         vault.setOnClickListener(v -> startActivity(new Intent(this, VaultActivity.class)));
         box.addView(vault);
         toggle(box, p, "spaceafter", "Add a space after a suggestion", true);
+        toggle(box, p, "nextword", "Predict the next word from my writing", true);
         Button manage = new Button(this);
         manage.setText("Learned words (edit, remove, add)");
         manage.setOnClickListener(v -> startActivity(new Intent(this, WordsActivity.class)));
@@ -116,6 +117,13 @@ public class MainActivity extends Activity {
         by.setTextSize(12);
         by.setGravity(Gravity.CENTER);
         footer.addView(by);
+        TextView art = new TextView(this);
+        art.setText("Emoji art: Vecteezy.com");
+        art.setTextColor(0xFF9AA4B2);
+        art.setTextSize(12);
+        art.setGravity(Gravity.CENTER);
+        art.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.vecteezy.com"))));
+        footer.addView(art);
         return footer;
     }
 
