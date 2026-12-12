@@ -21,6 +21,7 @@ class KeyboardView extends View {
     private final ArrayList<Key> keys = new ArrayList<>();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
+    private final RectF oval = new RectF();
     private Key pop; // key showing the long-press bubble
     private long popStart;
     private int rows, shift; // shift: 0 off, 1 once, 2 caps lock
@@ -65,7 +66,7 @@ class KeyboardView extends View {
         special("⚙", TOOL, 0, 1);
         special("", TOOL, 1, 1);
         special("Size", TOOL, 2, 1);
-        special("Pass", TOOL, 4, 1);
+        special("", TOOL, 4, 1);
         if (p.getBoolean("suggest", true))
             for (int i = 0; i < 3; i++) special("", SUGGEST, i, 2);
         rows++;
@@ -96,7 +97,7 @@ class KeyboardView extends View {
         rows++;
         special("Ctrl", CTRL, 0, 1.3f);
         special(ar ? "EN" : "عربي", TOOL, 3, 1.3f);
-        special("😄", TOOL, 5, 1.2f);
+        special("", TOOL, 5, 1.2f);
         special("Alt", ALT, 0, 1);
         special("space", CHAR, 0, 5);
         special("PgUp", CODE, KeyEvent.KEYCODE_PAGE_UP, 1);
@@ -114,7 +115,7 @@ class KeyboardView extends View {
         if (page == 0) {
             special("⚙", TOOL, 0, 1);
             special("", TOOL, 1, 1);
-            special("Pass", TOOL, 4, 1);
+            special("", TOOL, 4, 1);
             if (p.getBoolean("suggest", true))
                 for (int i = 0; i < 3; i++) special("", SUGGEST, i, 2);
             rows++;
@@ -167,7 +168,7 @@ class KeyboardView extends View {
         special(page == 0 ? "?123" : "ABC", PAGE, page == 0 ? 1 : 0, 1.5f);
         special("Ctrl", CTRL, 0, 1.2f);
         special(ar ? "EN" : "عربي", TOOL, 3, 1.2f);
-        special("😄", TOOL, 5, 1.2f);
+        special("", TOOL, 5, 1.2f);
         add(ar ? "،" : ",", ar ? "؛" : "!");
         special("space", CHAR, 0, 4);
         add(".", ar ? "؟" : "?");
@@ -264,7 +265,11 @@ class KeyboardView extends View {
                     k.box.bottom - gap, 6 * dp, 6 * dp, paint);
             paint.setColor(colors[3]);
             paint.setTextSize(17 * dp * textScale);
-            if (k.type == TOOL && k.code == 1) drawList(c, k.box);
+            if (k.type == TOOL) {
+                if (k.code == 1) drawList(c, k.box);
+                else if (k.code == 4) drawKey(c, k.box);
+                else if (k.code == 5) drawSmile(c, k.box);
+            }
             String label = shown(k);
             float wide = paint.measureText(label), room = k.box.width() - 8 * dp;
             if (wide > room && wide > 0) paint.setTextSize(paint.getTextSize() * room / wide);
@@ -281,12 +286,39 @@ class KeyboardView extends View {
 
     // Clipboard key: three bullets with lines, like a list
     private void drawList(Canvas c, RectF b) {
-        float s = b.height() * 0.1f, cx = b.centerX(), cy = b.centerY();
+        float s = b.height() * 0.075f, cx = b.centerX(), cy = b.centerY();
         for (int i = -1; i <= 1; i++) {
             float y = cy + i * s * 2.2f;
             c.drawCircle(cx - 3.4f * s, y, s * 0.6f, paint);
             c.drawRoundRect(cx - 2f * s, y - s * 0.3f, cx + 3.6f * s, y + s * 0.3f, s * 0.3f, s * 0.3f, paint);
         }
+    }
+
+    // Emoji key: a smiling face drawn in the theme's text color
+    private void drawSmile(Canvas c, RectF b) {
+        float r = Math.min(b.width(), b.height()) * 0.26f, cx = b.centerX(), cy = b.centerY();
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeWidth(r * 0.14f);
+        c.drawCircle(cx, cy, r, paint);
+        oval.set(cx - r * 0.55f, cy - r * 0.45f, cx + r * 0.55f, cy + r * 0.5f);
+        c.drawArc(oval, 25, 130, false, paint);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setStrokeCap(Paint.Cap.BUTT);
+        c.drawCircle(cx - r * 0.36f, cy - r * 0.28f, r * 0.12f, paint);
+        c.drawCircle(cx + r * 0.36f, cy - r * 0.28f, r * 0.12f, paint);
+    }
+
+    // Password key: a key with a round head and two teeth
+    private void drawKey(Canvas c, RectF b) {
+        float u = b.height() * 0.09f, cx = b.centerX() + 0.3f * u, cy = b.centerY();
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(u * 0.7f);
+        c.drawCircle(cx - 2.3f * u, cy, 1.4f * u, paint);
+        paint.setStyle(Paint.Style.FILL);
+        c.drawRect(cx - 0.9f * u, cy - 0.35f * u, cx + 3.4f * u, cy + 0.35f * u, paint);
+        c.drawRect(cx + 1.9f * u, cy, cx + 2.5f * u, cy + 1.5f * u, paint);
+        c.drawRect(cx + 2.9f * u, cy, cx + 3.4f * u, cy + 1.2f * u, paint);
     }
 
     // The bubble grows for 120 ms, then disappears. Typing never waits for it
