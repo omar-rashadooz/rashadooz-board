@@ -6,6 +6,6 @@
 
 The word lists are shared under the Creative Commons Attribution-ShareAlike 4.0 license (https://creativecommons.org/licenses/by-sa/4.0/). The rest of the project is under the MIT License (see LICENSE).
 
-## Emoji art
+## Emoji
 
-The hand-drawn emoji faces in `app/src/main/assets/emoji_sheet.png` come from a set on Vecteezy (https://www.vecteezy.com), used under the Vecteezy Free License with attribution: "Vecteezy.com". The artwork remains the property of its author and is not covered by the MIT License. Please read the Vecteezy license before reusing it.
+`app/src/main/assets/emoji.txt` lists the Unicode emoji by group. The list comes from the `unicode-emoji-json` package (MIT License, https://github.com/muan/unicode-emoji-json), which is built from the Unicode Consortium's emoji data. The emoji are drawn by the font of the phone the keyboard runs on.

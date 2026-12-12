@@ -117,13 +117,6 @@ public class MainActivity extends Activity {
         by.setTextSize(12);
         by.setGravity(Gravity.CENTER);
         footer.addView(by);
-        TextView art = new TextView(this);
-        art.setText("Emoji art: Vecteezy.com");
-        art.setTextColor(0xFF9AA4B2);
-        art.setTextSize(12);
-        art.setGravity(Gravity.CENTER);
-        art.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.vecteezy.com"))));
-        footer.addView(art);
         return footer;
     }
 

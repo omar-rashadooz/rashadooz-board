@@ -29,7 +29,7 @@ Most phone keyboards are made for chatting. Writing code or using a terminal on 
 | Terminal keys | Esc, Tab, Ctrl, Alt, arrows, Home, End, PgUp, PgDn, Del |
 | Languages | English and Arabic with Arabic numerals, switched with one key |
 | Suggestions | Your learned words, programming keywords and the 5000 most common English and Arabic words, with no autocorrect |
-| Emoji | Hand-drawn faces as the main set, plus hands, hearts, nature, food and objects |
+| Emoji | Every Unicode emoji in 9 groups, with a Recent tab; emoji your phone cannot draw are hidden |
 | Next word | Suggests the next word from the order you write in |
 | Learned words | A settings screen to view, edit, remove and add your own words |
 | Clipboard | History with pinning; unpinned items expire after 72 hours; optional pinning of everything you copy |
@@ -119,7 +119,7 @@ app/src/main/java/com/rashadooz/board/
 └── VaultActivity.java     Password manager screen
 
 app/src/main/assets/
-├── emoji_sheet.png        Hand-drawn emoji sprite sheet
+├── emoji.txt              All Unicode emoji, one line per group
 ├── words_en.txt           5000 common English words
 └── words_ar.txt           5000 common Arabic words
 ```
@@ -141,7 +141,7 @@ Released under the [MIT License](LICENSE).
 
 The English and Arabic word lists are derived from [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer, shared under CC BY-SA 4.0. See [NOTICE.md](NOTICE.md) for details.
 
-The hand-drawn emoji art is from [Vecteezy.com](https://www.vecteezy.com) under its Free License and is not covered by the MIT License.
+The emoji list comes from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) (MIT). See [NOTICE.md](NOTICE.md).
 
 ## Author
 

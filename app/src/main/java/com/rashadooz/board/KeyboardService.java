@@ -16,15 +16,8 @@ public class KeyboardService extends InputMethodService {
     private KeyboardView view;
     private ScrollView panel;
     private boolean secret, filled;
-    private static Bitmap sheet;
-    private static final String[] DRAWN = "😀 😁 😂 🤣 😃 😄 😅 🙂 🤭 🤪 😆 😇 😈 😉 😊 😋 😌 😍 😎 😏 🥰 🤫 😗 😘 😙 😚 😛 😜 😝 🥳 🤮 🙁 😒 😓 😔 ☹️ 😖 😐 😑 😞 😟 😠 😡 😢 😣 😤 😥 😨 🤬 😦 😪 😫 😬 😭 🤯 😮 😰 😱 😲 😳 🙄 🫡 🫢 🫤 🫣 😴 😵 😮‍💨 😩 🫠 🤐 🤑 🤒 🤓 🤔 🤕 🤗 🤧 🤤 🤥 😷 🥱 🥴 🥵 🥶 🥹 🥺 🤢 🤩 🤨".split(" ");
-    private static final String[] TAB_NAMES = {"Faces", "Hands", "Hearts", "Nature", "Food", "Objects"};
-    private static final String[] TAB_LISTS = {
-        "👍 👎 👌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤝 🙏 ✍️ 👏 🙌 👐 🤲 💪 🙋 🤷 🤦 🙇 💁 🙆 🙅 👀 🧠 👑",
-        "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 ✨ ⭐ 🌟 💫 ⚡ 🔥 💥 💯 ✅ ❌ ❓ ❗ ⚠️ 🚫 ➕ ➖ ➡️ ⬅️ ⬆️ ⬇️ 🔔 🔒 🔑 ♻️ ✔️ ☪️ 🕌",
-        "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦆 🦉 🐺 🐴 🦄 🐝 🦋 🐢 🐍 🐙 🐬 🐳 🐟 🌵 🌲 🌴 🌸 🌹 🌻 🌞 🌙 ☁️ 🌈 ❄️ 💧 🌊",
-        "🍎 🍌 🍉 🍇 🍓 🍒 🍍 🥭 🍅 🥑 🥕 🌽 🍞 🧀 🍳 🥞 🍔 🍟 🍕 🌭 🌮 🍗 🍖 🍝 🍣 🍦 🍩 🍪 🎂 🍫 🍿 ☕ 🍵 🥤 🍺 🍷 🥛",
-        "⚽ 🏀 🏈 ⚾ 🎾 🏐 🎮 🎯 🎲 🎵 🎶 🎤 🎧 🎸 🎬 🏆 🥇 🎉 🎊 🎁 🚗 🚕 🚌 🚀 ✈️ 🚲 🏠 🏢 🌍 ⛰️ 🏖️ ⏰ 📱 💻 ⌨️ 🖥️ 📷 💡 🔋 📚 ✏️ 📌 📎 💰 💳"};
+    private static final String[] GROUP_ICONS = {"😀", "👋", "🐶", "🍎", "🚗", "⚽", "💡", "❤️", "🏁"};
+    private static String[] groups; // one line of emoji per group, loaded from assets
     private ClipboardManager clipboard;
     private final ClipboardManager.OnPrimaryClipChangedListener listener = () -> capture(true);
 
@@ -57,73 +50,65 @@ public class KeyboardService extends InputMethodService {
         startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
-    void showEmoji() { showEmojiTab(0); }
+    void showEmoji() {
+        showEmojiTab(Clips.prefs(this).getString("recent", "").isEmpty() ? 0 : -1);
+    }
 
     private void showEmojiTab(int tab) {
-        if (sheet == null) {
-            try (java.io.InputStream in = getAssets().open("emoji_sheet.png")) {
-                sheet = BitmapFactory.decodeStream(in);
+        if (groups == null) {
+            java.util.ArrayList<String> lines = new java.util.ArrayList<>();
+            try (java.io.BufferedReader r = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(getAssets().open("emoji.txt"), "UTF-8"))) {
+                for (String line; (line = r.readLine()) != null; ) lines.add(line);
             } catch (java.io.IOException ignored) { }
+            groups = lines.toArray(new String[0]);
         }
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         LinearLayout tabs = new LinearLayout(this);
         tabs.addView(button("← ABC", v -> panel.setVisibility(View.GONE)));
-        for (int i = 0; i < TAB_NAMES.length; i++) {
+        for (int i = -1; i < Math.min(groups.length, GROUP_ICONS.length); i++) {
             int index = i;
-            Button b = button(TAB_NAMES[i], v -> showEmojiTab(index));
+            Button b = button(i < 0 ? "Recent" : GROUP_ICONS[i], v -> showEmojiTab(index));
             if (i == tab) b.setBackgroundTintList(ColorStateList.valueOf(0xFFC98B3C));
             tabs.addView(b);
         }
         HorizontalScrollView bar = new HorizontalScrollView(this);
         bar.addView(tabs);
         list.addView(bar);
-        String[] items = tab == 0 ? DRAWN : TAB_LISTS[tab - 1].split(" ");
-        int perRow = tab == 0 ? 6 : 8;
-        int cell = getResources().getDisplayMetrics().widthPixels / perRow;
+        String source = tab < 0 ? Clips.prefs(this).getString("recent", "")
+                : tab < groups.length ? groups[tab] : "";
+        int cell = getResources().getDisplayMetrics().widthPixels / 8, count = 0;
+        Paint probe = new Paint();
         LinearLayout row = null;
-        for (int i = 0; i < items.length; i++) {
-            if (i % perRow == 0) {
+        for (String emoji : source.split(" ")) {
+            // Skip emoji this phone's font cannot draw yet
+            if (emoji.isEmpty() || !probe.hasGlyph(emoji)) continue;
+            if (count++ % 8 == 0) {
                 row = new LinearLayout(this);
                 list.addView(row);
             }
-            String emoji = items[i];
-            View item;
-            if (tab == 0 && sheet != null) {
-                item = new Sprite(this, sheet, i);
-            } else {
-                TextView t = new TextView(this);
-                t.setText(emoji);
-                t.setTextSize(26);
-                t.setGravity(Gravity.CENTER);
-                item = t;
-            }
-            item.setOnClickListener(v -> {
+            TextView t = new TextView(this);
+            t.setText(emoji);
+            t.setTextSize(26);
+            t.setGravity(Gravity.CENTER);
+            t.setOnClickListener(v -> {
                 InputConnection ic = getCurrentInputConnection();
                 if (ic != null) ic.commitText(emoji, 1);
+                remember(emoji);
             });
-            row.addView(item, new LinearLayout.LayoutParams(cell, cell));
+            row.addView(t, new LinearLayout.LayoutParams(cell, cell));
         }
         show(list);
     }
 
-    // One drawing cut from the sprite sheet
-    private static class Sprite extends View {
-        private final Bitmap sheet;
-        private final Rect src, dst = new Rect();
-
-        Sprite(Context c, Bitmap sheet, int i) {
-            super(c);
-            this.sheet = sheet;
-            src = new Rect(i % 10 * 96, i / 10 * 96, i % 10 * 96 + 96, i / 10 * 96 + 96);
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            int pad = getWidth() / 10;
-            dst.set(pad, pad, getWidth() - pad, getHeight() - pad);
-            c.drawBitmap(sheet, src, dst, null);
-        }
+    // The 32 emoji used most recently
+    private void remember(String emoji) {
+        StringBuilder out = new StringBuilder(emoji);
+        int kept = 1;
+        for (String e : Clips.prefs(this).getString("recent", "").split(" "))
+            if (!e.isEmpty() && !e.equals(emoji) && kept++ < 32) out.append(' ').append(e);
+        Clips.prefs(this).edit().putString("recent", out.toString()).apply();
     }
 
     void askForget(String shown) {
@@ -283,7 +268,7 @@ public class KeyboardService extends InputMethodService {
         return before.subSequence(start, before.length()).toString();
     }
 
-    private void learn() {
+    private void learnNow() {
         if (secret || filled || !Clips.prefs(this).getBoolean("suggest", true)) return;
         String current = word();
         Words.learn(this, current);
@@ -299,6 +284,18 @@ public class KeyboardService extends InputMethodService {
     }
 
     void refresh() {
+        try {
+            refreshNow();
+        } catch (RuntimeException ignored) { }
+    }
+
+    private void learn() {
+        try {
+            learnNow();
+        } catch (RuntimeException ignored) { }
+    }
+
+    private void refreshNow() {
         if (view == null) return;
         boolean on = !secret && Clips.prefs(this).getBoolean("suggest", true);
         String current = on ? word() : "";

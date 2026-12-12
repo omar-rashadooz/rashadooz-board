@@ -63,7 +63,7 @@ class KeyboardView extends View {
             return;
         }
         special("⚙", TOOL, 0, 1);
-        special("Clip", TOOL, 1, 1);
+        special("", TOOL, 1, 1);
         special("Size", TOOL, 2, 1);
         special("Pass", TOOL, 4, 1);
         if (p.getBoolean("suggest", true))
@@ -96,7 +96,7 @@ class KeyboardView extends View {
         rows++;
         special("Ctrl", CTRL, 0, 1.3f);
         special(ar ? "EN" : "عربي", TOOL, 3, 1.3f);
-        special("Emo", TOOL, 5, 1.2f);
+        special("😄", TOOL, 5, 1.2f);
         special("Alt", ALT, 0, 1);
         special("space", CHAR, 0, 5);
         special("PgUp", CODE, KeyEvent.KEYCODE_PAGE_UP, 1);
@@ -113,7 +113,7 @@ class KeyboardView extends View {
     private void buildPages(SharedPreferences p, boolean ar) {
         if (page == 0) {
             special("⚙", TOOL, 0, 1);
-            special("Clip", TOOL, 1, 1);
+            special("", TOOL, 1, 1);
             special("Pass", TOOL, 4, 1);
             if (p.getBoolean("suggest", true))
                 for (int i = 0; i < 3; i++) special("", SUGGEST, i, 2);
@@ -167,7 +167,7 @@ class KeyboardView extends View {
         special(page == 0 ? "?123" : "ABC", PAGE, page == 0 ? 1 : 0, 1.5f);
         special("Ctrl", CTRL, 0, 1.2f);
         special(ar ? "EN" : "عربي", TOOL, 3, 1.2f);
-        special("Emo", TOOL, 5, 1.2f);
+        special("😄", TOOL, 5, 1.2f);
         add(ar ? "،" : ",", ar ? "؛" : "!");
         special("space", CHAR, 0, 4);
         add(".", ar ? "؟" : "?");
@@ -264,6 +264,7 @@ class KeyboardView extends View {
                     k.box.bottom - gap, 6 * dp, 6 * dp, paint);
             paint.setColor(colors[3]);
             paint.setTextSize(17 * dp * textScale);
+            if (k.type == TOOL && k.code == 1) drawList(c, k.box);
             String label = shown(k);
             float wide = paint.measureText(label), room = k.box.width() - 8 * dp;
             if (wide > room && wide > 0) paint.setTextSize(paint.getTextSize() * room / wide);
@@ -276,6 +277,16 @@ class KeyboardView extends View {
             }
         }
         drawPop(c);
+    }
+
+    // Clipboard key: three bullets with lines, like a list
+    private void drawList(Canvas c, RectF b) {
+        float s = b.height() * 0.1f, cx = b.centerX(), cy = b.centerY();
+        for (int i = -1; i <= 1; i++) {
+            float y = cy + i * s * 2.2f;
+            c.drawCircle(cx - 3.4f * s, y, s * 0.6f, paint);
+            c.drawRoundRect(cx - 2f * s, y - s * 0.3f, cx + 3.6f * s, y + s * 0.3f, s * 0.3f, s * 0.3f, paint);
+        }
     }
 
     // The bubble grows for 120 ms, then disappears. Typing never waits for it
