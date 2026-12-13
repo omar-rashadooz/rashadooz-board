@@ -3,6 +3,7 @@ package com.rashadooz.board;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.*;
 import java.util.List;
 
@@ -63,7 +64,17 @@ public class WordsActivity extends Activity {
             row.addView(remove);
             box.addView(row);
         }
+        int[] colors = Theme.get(this);
+        input.setTextColor(colors[3]);
+        input.setHintTextColor(colors[4]);
+        count.setTextColor(colors[4]);
+        for (int i = 2; i < box.getChildCount(); i++) {
+            View row = box.getChildAt(i);
+            if (row instanceof LinearLayout)
+                ((TextView) ((LinearLayout) row).getChildAt(0)).setTextColor(colors[3]);
+        }
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(colors[0]);
         scroll.addView(box);
         setContentView(scroll);
     }

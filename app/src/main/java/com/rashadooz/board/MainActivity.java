@@ -34,9 +34,9 @@ public class MainActivity extends Activity {
         SharedPreferences p = Clips.prefs(this);
         String[] names = {"Navy", "Dark", "Light", "Matrix", "Style Dark"};
         Button theme = new Button(this);
-        theme.setText("Theme: " + names[p.getInt("theme", 0)]);
+        theme.setText("Theme: " + names[p.getInt("theme", Theme.DEFAULT)]);
         theme.setOnClickListener(v -> {
-            int next = (p.getInt("theme", 0) + 1) % names.length;
+            int next = (p.getInt("theme", Theme.DEFAULT) + 1) % names.length;
             p.edit().putInt("theme", next).apply();
             theme.setText("Theme: " + names[next]);
         });
@@ -70,7 +70,20 @@ public class MainActivity extends Activity {
         clear.setOnClickListener(v -> Clips.clearUnpinned(this));
         box.addView(clear);
 
-        box.setBackgroundColor(0xB0000000);
+        // More room between the settings so each one is easy to tap
+        float gap = getResources().getDisplayMetrics().density;
+        for (int i = 0; i < box.getChildCount(); i++) {
+            View child = box.getChildAt(i);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            if (child instanceof SeekBar) lp.topMargin = (int) (4 * gap);
+            else if (child instanceof Switch) lp.topMargin = (int) (16 * gap);
+            else if (child instanceof TextView && !(child instanceof Button)) lp.topMargin = (int) (26 * gap);
+            else lp.topMargin = (int) (20 * gap);
+            child.setLayoutParams(lp);
+            if (child instanceof Switch) child.setPadding(0, (int) (10 * gap), 0, (int) (10 * gap));
+            if (child instanceof Button) child.setMinimumHeight((int) (56 * gap));
+        }
+        box.setBackgroundColor(0xD0000000);
         ImageView image = new ImageView(this);
         image.setImageResource(R.drawable.background);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);

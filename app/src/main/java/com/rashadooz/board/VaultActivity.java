@@ -78,7 +78,16 @@ public class VaultActivity extends Activity {
             });
             box.addView(item);
         }
+        int[] colors = Theme.get(this);
+        for (int i = 0; i < box.getChildCount(); i++) {
+            View child = box.getChildAt(i);
+            if (child instanceof EditText) {
+                ((EditText) child).setTextColor(colors[3]);
+                ((EditText) child).setHintTextColor(colors[4]);
+            }
+        }
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(colors[0]);
         scroll.addView(box);
         setContentView(scroll);
     }

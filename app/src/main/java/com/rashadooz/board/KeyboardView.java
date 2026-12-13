@@ -29,13 +29,8 @@ class KeyboardView extends View {
     private int page; // two-page mode: 0 letters, 1 symbols, 2 function keys
     private float scale = 1, textScale = 1;
     // background, key, active, text, hint
-    private static final int[][] THEMES = {
-        {0xFF111B29, 0xFF22344F, 0xFFC98B3C, 0xFFF3EBDD, 0xFFE8B06A},
-        {0xFF0D1117, 0xFF21262D, 0xFF238636, 0xFFE6EDF3, 0xFF8B949E},
-        {0xFFD9DDE3, 0xFFFFFFFF, 0xFFFFC773, 0xFF111111, 0xFF666666},
-        {0xFF000000, 0xFF06180A, 0xFF0F6B25, 0xFF4CFF72, 0xFF2A9D45},
-        {0xFF000000, 0xFF0A0A0A, 0xFF333333, 0xFFFFFFFF, 0xFFBBBBBB}};
-    private int[] colors = THEMES[0];
+    private static final int[][] THEMES = Theme.ALL;
+    private int[] colors = THEMES[Theme.DEFAULT];
 
     private final Key[] held = new Key[MAX];
     private final float[] startY = new float[MAX];
@@ -218,7 +213,7 @@ class KeyboardView extends View {
         ctrl = alt = false;
         cancelAll();
         SharedPreferences p = Clips.prefs(getContext());
-        colors = THEMES[p.getInt("theme", 0) % THEMES.length];
+        colors = THEMES[p.getInt("theme", Theme.DEFAULT) % THEMES.length];
         scale = p.getInt("height", 100) / 100f;
         textScale = p.getInt("text", 100) / 100f;
         vibrate = p.getBoolean("vibrate", false);

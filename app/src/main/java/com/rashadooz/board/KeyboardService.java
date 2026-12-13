@@ -70,7 +70,7 @@ public class KeyboardService extends InputMethodService {
         for (int i = -1; i < Math.min(groups.length, GROUP_ICONS.length); i++) {
             int index = i;
             Button b = button(i < 0 ? "Recent" : GROUP_ICONS[i], v -> showEmojiTab(index));
-            if (i == tab) b.setBackgroundTintList(ColorStateList.valueOf(0xFFC98B3C));
+            if (i == tab) b.setBackgroundTintList(ColorStateList.valueOf(Theme.get(this)[2]));
             tabs.addView(b);
         }
         HorizontalScrollView bar = new HorizontalScrollView(this);
@@ -117,7 +117,7 @@ public class KeyboardService extends InputMethodService {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(30, 30, 30, 30);
         TextView message = new TextView(this);
-        message.setTextColor(0xFFF3EBDD);
+        message.setTextColor(Theme.get(this)[3]);
         message.setTextSize(18);
         box.addView(message);
         if (key == null) {
@@ -161,6 +161,7 @@ public class KeyboardService extends InputMethodService {
     }
 
     private void show(View content) {
+        panel.setBackgroundColor(Theme.get(this)[0]);
         panel.removeAllViews();
         panel.addView(content);
         panel.getLayoutParams().height = view.getHeight();
@@ -178,7 +179,7 @@ public class KeyboardService extends InputMethodService {
         header.addView(logo, new LinearLayout.LayoutParams(96, 96));
         TextView title = new TextView(this);
         title.setText("  RASHADOOZ BOARD");
-        title.setTextColor(0xFFF3EBDD);
+        title.setTextColor(Theme.get(this)[3]);
         title.setTextSize(18);
         header.addView(title);
         list.addView(header);
@@ -208,9 +209,9 @@ public class KeyboardService extends InputMethodService {
         Button b = new Button(this);
         b.setText(text);
         b.setAllCaps(false);
-        b.setTextColor(0xFFF3EBDD);
+        b.setTextColor(Theme.get(this)[3]);
         b.setTextSize(16);
-        b.setBackgroundTintList(ColorStateList.valueOf(0xFF2E466B));
+        b.setBackgroundTintList(ColorStateList.valueOf(Theme.get(this)[5]));
         b.setOnClickListener(click);
         return b;
     }

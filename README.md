@@ -35,7 +35,7 @@ Most phone keyboards are made for chatting. Writing code or using a terminal on 
 | Clipboard | History with pinning; unpinned items expire after 72 hours; optional pinning of everything you copy |
 | Password manager | Save platform, username or email, and password; fill them from the keyboard |
 | Editing | Optional auto close for `(`, `[` and `{` |
-| Appearance | Navy, Dark, Light, Matrix and Style Dark themes; height and text size from 80% to 200% |
+| Appearance | Style Dark (default), Navy, Dark, Light and Matrix themes; height and text size from 80% to 200% |
 | Feedback | A small bubble animation on long press, plus optional vibration |
 | Lightweight | Plain Java, no third-party libraries |
 
