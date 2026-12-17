@@ -20,8 +20,23 @@ class Clips {
         }
     }
 
+    private static boolean migrated;
+
     static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences("board", Context.MODE_PRIVATE);
+        SharedPreferences p = c.getSharedPreferences("board", Context.MODE_PRIVATE);
+        if (!migrated) {
+            migrated = true;
+            // Older builds used the key "pairs" for two different things, which crashed the app.
+            // Move the old value to the key that matches its type
+            Object old = p.getAll().get("pairs");
+            if (old != null) {
+                SharedPreferences.Editor e = p.edit().remove("pairs");
+                if (old instanceof String) e.putString("bigrams", (String) old);
+                else if (old instanceof Boolean) e.putBoolean("autopair", (Boolean) old);
+                e.apply();
+            }
+        }
+        return p;
     }
 
     static ArrayList<Item> load(Context c) {

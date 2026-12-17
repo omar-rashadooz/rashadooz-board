@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         toggle(box, p, "vibrate", "Vibrate on key press", false);
         toggle(box, p, "history", "Save clipboard history (72 hours)", true);
         toggle(box, p, "suggest", "Word suggestions", true);
-        toggle(box, p, "pairs", "Auto close ( [ {", false);
+        toggle(box, p, "autopair", "Auto close ( [ {", false);
         toggle(box, p, "pages", "Two pages (easier on phones)", true);
         toggle(box, p, "fkeys", "F1-F12 row (one page mode)", true);
         toggle(box, p, "autopin", "Pin everything I copy", false);

@@ -100,7 +100,7 @@ class Words {
         if (pairs != null) return pairs;
         pairs = new HashMap<>();
         try {
-            JSONObject o = new JSONObject(Clips.prefs(c).getString("pairs", "{}"));
+            JSONObject o = new JSONObject(Clips.prefs(c).getString("bigrams", "{}"));
             for (Iterator<String> i = o.keys(); i.hasNext(); ) {
                 String prev = i.next();
                 JSONObject inner = o.getJSONObject(prev);
@@ -116,7 +116,7 @@ class Words {
     }
 
     private static void savePairs(Context c) {
-        Clips.prefs(c).edit().putString("pairs", new JSONObject(pairMap(c)).toString()).apply();
+        Clips.prefs(c).edit().putString("bigrams", new JSONObject(pairMap(c)).toString()).apply();
     }
 
     // The last word of the text, only if the text ends with a space or new line
@@ -192,6 +192,6 @@ class Words {
     static void clear(Context c) {
         learned = null;
         pairs = null;
-        Clips.prefs(c).edit().remove("words").remove("pairs").apply();
+        Clips.prefs(c).edit().remove("words").remove("bigrams").apply();
     }
 }

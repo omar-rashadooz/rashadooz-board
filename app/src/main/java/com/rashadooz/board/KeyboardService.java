@@ -251,7 +251,7 @@ public class KeyboardService extends InputMethodService {
         if (ic == null) return;
         if (text.length() > 0 && !Words.part(text.charAt(0))) learn();
         int open = "([{".indexOf(text);
-        if (text.length() == 1 && open >= 0 && Clips.prefs(this).getBoolean("pairs", false)) {
+        if (text.length() == 1 && open >= 0 && Clips.prefs(this).getBoolean("autopair", false)) {
             ic.beginBatchEdit();
             ic.commitText(text, 1);
             ic.commitText(")]}".substring(open, open + 1), 0); // cursor stays inside
